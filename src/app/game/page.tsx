@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { getSocket } from "../../socket";
 
@@ -15,13 +15,20 @@ interface GameResult {
   results: Array<{ username: string; answer: string | null; correct: boolean; points: number; time: number }>;
   scores: Record<string, number>;
 }
-
 interface LeaderboardEntry {
   username: string;
   score: number;
 }
 
-export default function GamePage() {
+export default function GamePageWrapper() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <GamePage />
+    </Suspense>
+  );
+}
+
+function GamePage() {
   const [socket] = useState(() => getSocket());
   const [question, setQuestion] = useState<GameQuestion | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -66,7 +73,7 @@ export default function GamePage() {
       socket.off("game_over");
       socket.off("game_stopped");
     };
-  }, [socket]);
+  }, [socket, router]);
 
   useEffect(() => {
     if (!question) return;
@@ -87,7 +94,7 @@ export default function GamePage() {
         }, 4000);
       }, 2000); // Show leaderboard for 2s, then thanks for 4s
     }
-  }, [gameOver]);
+  }, [gameOver, router, socket]);
 
   const handleAnswer = (option: string) => {
     if (!socket || selected) return;
