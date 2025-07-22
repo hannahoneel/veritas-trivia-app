@@ -1,10 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { io, Socket } from "socket.io-client";
 import { useSearchParams, useRouter } from "next/navigation";
 import { getSocket } from "../../socket";
-
-const SOCKET_URL = "http://localhost:4000";
 
 interface GameQuestion {
   number: number;
@@ -146,9 +143,11 @@ export default function GamePage() {
           <div><strong>Correct Answer:</strong> <span style={{ color: "#f44f3f", fontWeight: 700 }} dangerouslySetInnerHTML={{ __html: result.correct }} /></div>
           <h4 style={{ color: "#58100f", fontWeight: 700 }}>Leaderboard</h4>
           <ol style={{ color: "#272938" }}>
-            {Object.entries(result.scores).sort((a: any, b: any) => b[1] - a[1]).map(([username, score]: any) => (
-              <li key={username} style={{ color: "#272938" }}>{username}: {score} pts</li>
-            ))}
+            {Object.entries(result.scores)
+              .sort((a: [string, number], b: [string, number]) => b[1] - a[1])
+              .map(([username, score]: [string, number]) => (
+                <li key={username} style={{ color: "#272938" }}>{username}: {score} pts</li>
+              ))}
           </ol>
         </div>
       )}
