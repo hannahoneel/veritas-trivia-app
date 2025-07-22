@@ -1,0 +1,313 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*', // Allow all origins for dev; restrict in prod
+    methods: ['GET', 'POST']
+  }
+});
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/', (req, res) => {
+  res.send('Trivia backend is running!');
+});
+
+// In-memory lobby state
+let players = [];
+let host = null;
+let gameOptions = null;
+let gameState = null;
+let questionTimer = null;
+
+async function fetchQuestions({ topic, difficulty }) {
+  // Map topic to Open Trivia DB category
+  const categoryMap = {
+    'General Knowledge': 9,
+    'Entertainment: Books': 10,
+    'Entertainment: Film': 11,
+    'Entertainment: Music': 12,
+    'Entertainment: Musicals & Theatres': 13,
+    'Entertainment: Television': 14,
+    'Entertainment: Video Games': 15,
+    'Entertainment: Board Games': 16,
+    'Science & Nature': 17,
+    'Science: Computers': 18,
+    'Science: Mathematics': 19,
+    'Mythology': 20,
+    'Sports': 21,
+    'Geography': 22,
+    'History': 23,
+    'Politics': 24,
+    'Art': 25,
+    'Celebrities': 26,
+    'Animals': 27,
+    'Vehicles': 28,
+    'Entertainment: Comics': 29,
+    'Science: Gadgets': 30,
+    'Entertainment: Japanese Anime & Manga': 31,
+    'Entertainment: Cartoon & Animations': 32
+  };
+  const category = categoryMap[topic] || 9;
+  // Use difficulty string directly from frontend
+  const diff = difficulty || 'medium';
+  const url = `https://opentdb.com/api.php?amount=10&type=multiple&category=${category}&difficulty=${diff}`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.results && data.results.length === 10) {
+      // Format questions
+      return data.results.map(q => ({
+        question: q.question,
+        options: shuffle([q.correct_answer, ...q.incorrect_answers]),
+        correct: q.correct_answer
+      }));
+    }
+  } catch (e) {
+    console.error('Failed to fetch questions:', e);
+  }
+  // Fallback dummy data
+  return Array.from({ length: 10 }).map((_, i) => ({
+    question: `Dummy Question ${i + 1}?`,
+    options: shuffle(["A", "B", "C", "D"]),
+    correct: "A"
+  }));
+}
+
+function shuffle(arr) {
+  return arr.map(v => [Math.random(), v]).sort().map(a => a[1]);
+}
+
+function sendQuestion() {
+  if (!gameState) return;
+  const q = gameState.questions[gameState.current];
+  gameState.answers = {}; // Reset answers for this question
+  io.emit('question', {
+    number: gameState.current + 1,
+    total: gameState.questions.length,
+    question: q.question,
+    options: q.options,
+    time: 20
+  });
+  // Start 20s timer
+  let timeLeft = 20;
+  const startTime = Date.now();
+  questionTimer = setTimeout(() => {
+    finishQuestion(startTime);
+  }, 20000);
+}
+
+io.on('connection', (socket) => {
+  console.log('A user connected:', socket.id);
+
+  // Player joins lobby
+  socket.on('join_lobby', ({ username }) => {
+    if (!username || typeof username !== 'string') {
+      socket.emit('join_error', { error: 'Invalid username.' });
+      return;
+    }
+    if (players.find((p) => p.username === username)) {
+      socket.emit('join_error', { error: 'Username already taken.' });
+      return;
+    }
+    const isHost = players.length === 0;
+    if (isHost) host = username;
+    const player = { username, isHost, socketId: socket.id };
+    players.push(player);
+    socket.data.username = username;
+    // Broadcast updated lobby
+    io.emit('lobby_update', {
+      players: players.map((p) => ({ username: p.username, isHost: p.isHost })),
+      host
+    });
+  });
+
+  // Host starts the game (placeholder)
+  socket.on('start_game', async (options) => {
+    const username = socket.data.username;
+    if (username !== host) {
+      socket.emit('join_error', { error: 'Only the host can start the game.' });
+      return;
+    }
+    // Store and broadcast game options
+    gameOptions = options;
+    // Fetch questions and start game state
+    const questions = await fetchQuestions(options);
+    gameState = {
+      questions,
+      current: 0,
+      answers: {}, // { username: { answer, time } }
+      scores: players.reduce((acc, p) => { acc[p.username] = 0; return acc; }, {}),
+      started: true,
+      options,
+      ready: new Set()
+    };
+    io.emit('game_started', { options: gameOptions });
+    // Wait for all players to be ready before sending first question
+  });
+
+  // Player signals ready for first question
+  socket.on('ready_for_question', () => {
+    if (!gameState || !gameState.started) return;
+    const username = socket.data.username;
+    if (!username) return;
+    gameState.ready.add(username);
+    // When all players are ready, send the first question
+    const allReady = players.every(p => gameState.ready.has(p.username));
+    if (allReady) {
+      sendQuestion();
+    }
+  });
+
+  // Host stops the game
+  socket.on('stop_game', () => {
+    const username = socket.data.username;
+    if (username !== host) {
+      socket.emit('join_error', { error: 'Only the host can stop the game.' });
+      return;
+    }
+    io.emit('game_stopped');
+    gameState = null;
+    // Clear lobby after game stopped
+    players = [];
+    host = null;
+  });
+
+  // Player exits the game
+  socket.on('exit_game', () => {
+    const username = socket.data.username;
+    if (!username) return;
+    // Remove player from scores (if game is running)
+    if (gameState && gameState.scores) {
+      delete gameState.scores[username];
+    }
+    socket.emit('game_stopped');
+    // Optionally, you could also remove from players array here if you want to kick from lobby
+  });
+
+  // Player leaves lobby
+  socket.on('leave_lobby', () => {
+    const username = socket.data.username;
+    if (!username) return;
+    players = players.filter((p) => p.username !== username);
+    // If host left, assign new host
+    if (username === host) {
+      if (players.length > 0) {
+        players[0].isHost = true;
+        host = players[0].username;
+      } else {
+        host = null;
+      }
+    }
+    // Broadcast updated lobby
+    io.emit('lobby_update', {
+      players: players.map((p) => ({ username: p.username, isHost: p.isHost })),
+      host
+    });
+    // Remove username from socket data
+    socket.data.username = null;
+  });
+
+  // Handle disconnect
+  socket.on('disconnect', () => {
+    const username = socket.data.username;
+    if (!username) return;
+    players = players.filter((p) => p.username !== username);
+    // If host left, assign new host
+    if (username === host) {
+      if (players.length > 0) {
+        players[0].isHost = true;
+        host = players[0].username;
+      } else {
+        host = null;
+      }
+    }
+    // Broadcast updated lobby
+    io.emit('lobby_update', {
+      players: players.map((p) => ({ username: p.username, isHost: p.isHost })),
+      host
+    });
+  });
+
+  // Player submits answer
+  socket.on('answer', ({ answer }) => {
+    if (!gameState || !gameState.started) return;
+    const username = socket.data.username;
+    if (!username || gameState.answers[username]) return; // Already answered
+    const timeTaken = Math.floor((Date.now() - (gameState.questionStartTime || Date.now())) / 1000);
+    gameState.answers[username] = { answer, time: timeTaken };
+    // If all players answered, finish early
+    if (Object.keys(gameState.answers).length === Object.keys(gameState.scores).length) {
+      if (questionTimer) clearTimeout(questionTimer);
+      finishQuestion(gameState.questionStartTime);
+    }
+  });
+
+  // Player takes over as host
+  socket.on('takeover_host', () => {
+    const username = socket.data.username;
+    if (!username) return;
+    host = username;
+    players.forEach(p => { p.isHost = (p.username === username); });
+    io.emit('lobby_update', {
+      players: players.map((p) => ({ username: p.username, isHost: p.isHost })),
+      host
+    });
+  });
+});
+
+function finishQuestion(startTime) {
+  if (!gameState) return;
+  const q = gameState.questions[gameState.current];
+  const results = [];
+  Object.entries(gameState.scores).forEach(([username]) => {
+    const ans = gameState.answers[username];
+    let correct = false;
+    let points = 0;
+    let time = 20;
+    if (ans) {
+      correct = ans.answer === q.correct;
+      time = ans.time;
+      if (correct) {
+        points = 1000 - time * 30; // Faster = more points
+        if (points < 300) points = 300; // Minimum for correct
+      }
+    }
+    if (correct) gameState.scores[username] += points;
+    results.push({ username, answer: ans ? ans.answer : null, correct, points, time });
+  });
+  io.emit('question_result', {
+    correct: q.correct,
+    results,
+    scores: gameState.scores
+  });
+  // Next question or end game
+  setTimeout(() => {
+    if (!gameState) return;
+    if (gameState.current + 1 < gameState.questions.length) {
+      gameState.current++;
+      sendQuestion();
+    } else {
+      // Game over
+      const leaderboard = Object.entries(gameState.scores)
+        .map(([username, score]) => ({ username, score }))
+        .sort((a, b) => b.score - a.score);
+      io.emit('game_over', { leaderboard: leaderboard.slice(0, 3), all: leaderboard });
+      gameState = null;
+      // Clear lobby after game over
+      players = [];
+      host = null;
+    }
+  }, 5000); // Show results for 5s before next question
+}
+
+const PORT = process.env.PORT || 4000;
+server.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
+}); 

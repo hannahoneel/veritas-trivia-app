@@ -1,0 +1,236 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import { io, Socket } from "socket.io-client";
+import { useRouter } from "next/navigation";
+import { getSocket } from "../../socket";
+
+const SOCKET_URL = "http://localhost:4000";
+
+export default function LobbyPage() {
+  const [socket] = useState(() => getSocket());
+  const [username, setUsername] = useState("");
+  const [joined, setJoined] = useState(false);
+  const [players, setPlayers] = useState<{ username: string; isHost: boolean }[]>([]);
+  const [host, setHost] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [gameStarted, setGameStarted] = useState(false);
+  const [difficulty, setDifficulty] = useState('medium');
+  const difficulties = ['easy', 'medium', 'hard'];
+  // Map display names to API category names
+  const topicOptions = [
+    { label: "General Knowledge", value: "General Knowledge" },
+    { label: "Books", value: "Entertainment: Books" },
+    { label: "Film", value: "Entertainment: Film" },
+    { label: "Music", value: "Entertainment: Music" },
+    { label: "Musicals & Theatres", value: "Entertainment: Musicals & Theatres" },
+    { label: "Television", value: "Entertainment: Television" },
+    { label: "Video Games", value: "Entertainment: Video Games" },
+    { label: "Board Games", value: "Entertainment: Board Games" },
+    { label: "Science & Nature", value: "Science & Nature" },
+    { label: "Computers", value: "Science: Computers" },
+    { label: "Mathematics", value: "Science: Mathematics" },
+    { label: "Mythology", value: "Mythology" },
+    { label: "Sports", value: "Sports" },
+    { label: "Geography", value: "Geography" },
+    { label: "History", value: "History" },
+    { label: "Politics", value: "Politics" },
+    { label: "Art", value: "Art" },
+    { label: "Celebrities", value: "Celebrities" },
+    { label: "Animals", value: "Animals" },
+    { label: "Vehicles", value: "Vehicles" },
+    { label: "Comics", value: "Entertainment: Comics" },
+    { label: "Gadgets", value: "Science: Gadgets" },
+    { label: "Japanese Anime & Manga", value: "Entertainment: Japanese Anime & Manga" },
+    { label: "Cartoon & Animations", value: "Entertainment: Cartoon & Animations" }
+  ];
+  const [topic, setTopic] = useState(topicOptions[0].value);
+  const [startedOptions, setStartedOptions] = useState<{ difficulty: number; topic: string } | null>(null);
+  const [becameHost, setBecameHost] = useState(false);
+  const topics = [
+    "General Knowledge",
+    "Entertainment: Books",
+    "Entertainment: Film",
+    "Entertainment: Music",
+    "Entertainment: Musicals & Theatres",
+    "Entertainment: Television",
+    "Entertainment: Video Games",
+    "Entertainment: Board Games",
+    "Science & Nature",
+    "Science: Computers",
+    "Science: Mathematics",
+    "Mythology",
+    "Sports",
+    "Geography",
+    "History",
+    "Politics",
+    "Art",
+    "Celebrities",
+    "Animals",
+    "Vehicles",
+    "Entertainment: Comics",
+    "Science: Gadgets",
+    "Entertainment: Japanese Anime & Manga",
+    "Entertainment: Cartoon & Animations"
+  ];
+
+  const router = useRouter();
+
+  useEffect(() => {
+    socket.on("lobby_update", (data) => {
+      setPlayers(data.players);
+      setHost(data.host);
+      // Show a message if you just became host
+      if (data.host === username) {
+        setBecameHost(true);
+        setTimeout(() => setBecameHost(false), 3000);
+      }
+    });
+    socket.on("join_error", (data) => {
+      setError(data.error);
+      setJoined(false);
+    });
+    socket.on("game_started", (data) => {
+      setGameStarted(true);
+      setStartedOptions(data.options || null);
+      router.push("/game");
+    });
+    socket.on("connect", () => setError(""));
+    return () => {
+      // Do not disconnect the shared socket here
+    };
+  }, [socket]);
+
+  const handleJoin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!username.trim()) {
+      setError("Username required");
+      return;
+    }
+    socket?.emit("join_lobby", { username: username.trim() });
+    setJoined(true);
+  };
+
+  const handleStartGame = () => {
+    socket?.emit("start_game", { difficulty, topic });
+  };
+
+  const handleLeaveLobby = () => {
+    socket?.emit("leave_lobby");
+    setJoined(false);
+    setUsername("");
+    setPlayers([]);
+    setHost(null);
+    setError("");
+    setGameStarted(false);
+    setStartedOptions(null);
+    // socket?.disconnect(); // This line is no longer needed as socket is shared
+    // setSocket(null); // This line is no longer needed as socket is shared
+  };
+
+  if (gameStarted) {
+    return (
+      <div style={{ maxWidth: 400, margin: "40px auto", padding: 24, borderRadius: 8, border: "1px solid #eee", background: "#fff" }}>
+        <h2 style={{ color: "rgb(37, 150, 190)" }}>Game is starting!</h2>
+        {startedOptions && (
+          <div style={{ margin: "16px 0" }}>
+            <div><strong>Difficulty:</strong> {startedOptions.difficulty}</div>
+            <div><strong>Topic:</strong> {startedOptions.topic}</div>
+          </div>
+        )}
+        <p>Get ready for the first question...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ maxWidth: 400, margin: "40px auto", padding: 24, borderRadius: 8, border: "1px solid #eee", background: "#fff", color: "#272938" }}>
+      <h1 style={{ color: "#58100f", fontWeight: 800, fontSize: 28, textAlign: "center", marginBottom: 24, letterSpacing: 1 }}>Veritas Trivia App</h1>
+      <h2 style={{ color: "#f44f3f", fontWeight: 700 }}>Trivia Lobby</h2>
+      {!joined ? (
+        <form onSubmit={handleJoin}>
+          <input
+            type="text"
+            placeholder="Enter username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            style={{ width: "100%", padding: 8, marginBottom: 8, borderRadius: 4, border: "1px solid #ccc", color: "#272938", background: "#fff", fontWeight: 600 }}
+          />
+          <button type="submit" style={{ width: "100%", padding: 10, background: "#f44f3f", color: "#fff", border: "none", borderRadius: 4, fontWeight: 700 }}>
+            Join Lobby
+          </button>
+          {error && <div style={{ color: "#f44f3f", marginTop: 8 }}>{error}</div>}
+        </form>
+      ) : (
+        <>
+          <div style={{ marginBottom: 16 }}>
+            <strong style={{ color: '#272938' }}>Players in Lobby:</strong>
+            <ul>
+              {players.map((p) => (
+                <li key={p.username} style={{ color: p.isHost ? "#58100f" : "#272938", fontWeight: p.isHost ? 700 : 400 }}>
+                  {p.username} {p.isHost && <span style={{ color: "#f44f3f", fontWeight: 700 }}>(Host)</span>}
+                </li>
+              ))}
+            </ul>
+            {host === username && <div style={{ color: "#f44f3f", fontWeight: "bold" }}>You are the host!</div>}
+            {host !== username && joined && (
+              <button
+                onClick={() => {
+                  console.log("Takeover as host clicked", username);
+                  socket.emit("takeover_host");
+                }}
+                style={{ marginTop: 8, background: "#f44f3f", color: "#fff", border: "none", borderRadius: 4, padding: "8px 18px", fontWeight: 700, cursor: "pointer" }}
+              >
+                Take Over as Host
+              </button>
+            )}
+            {becameHost && (
+              <div style={{ color: "#58100f", fontWeight: 700, marginTop: 8 }}>
+                You are now the host!
+              </div>
+            )}
+          </div>
+          {host === username && (
+            <>
+              <div style={{ marginBottom: 8 }}>
+                <label>
+                  <span style={{ fontWeight: 700, color: '#272938' }}>Difficulty:</span>
+                  <select
+                    value={difficulty}
+                    onChange={e => setDifficulty(e.target.value)}
+                    style={{ width: "100%", padding: 6, borderRadius: 4, border: "1px solid #ccc", marginLeft: 8, color: "#272938", background: "#fff", fontWeight: 600 }}
+                  >
+                    {difficulties.map(d => (
+                      <option key={d} value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div style={{ marginBottom: 16 }}>
+                <label>
+                  <span style={{ fontWeight: 700, color: '#272938' }}>Topic:</span>
+                  <select
+                    value={topic}
+                    onChange={e => setTopic(e.target.value)}
+                    style={{ width: "100%", padding: 6, borderRadius: 4, border: "1px solid #ccc", marginLeft: 8, color: "#272938", background: "#fff", fontWeight: 600 }}
+                  >
+                    {topicOptions.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <button onClick={handleStartGame} style={{ width: "100%", padding: 10, background: "#58100f", color: "#fff", border: "none", borderRadius: 4, marginBottom: 8, fontWeight: 700 }}>
+                Start Game
+              </button>
+            </>
+          )}
+          <button onClick={handleLeaveLobby} style={{ width: "100%", padding: 10, background: "#eee", color: "#272938", border: "none", borderRadius: 4, marginTop: 8, fontWeight: 700 }}>
+            Leave Lobby
+          </button>
+          {error && <div style={{ color: "#f44f3f", marginTop: 8 }}>{error}</div>}
+        </>
+      )}
+    </div>
+  );
+} 
