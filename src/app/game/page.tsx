@@ -19,15 +19,20 @@ interface GameResult {
   scores: Record<string, number>;
 }
 
+interface LeaderboardEntry {
+  username: string;
+  score: number;
+}
+
 export default function GamePage() {
   const [socket] = useState(() => getSocket());
   const [question, setQuestion] = useState<GameQuestion | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [timer, setTimer] = useState(20);
   const [result, setResult] = useState<GameResult | null>(null);
-  const [scores, setScores] = useState<any>({});
+  const [scores, setScores] = useState<Record<string, number>>({});
   const [gameOver, setGameOver] = useState(false);
-  const [finalLeaderboard, setFinalLeaderboard] = useState<any[]>([]);
+  const [finalLeaderboard, setFinalLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [showThanks, setShowThanks] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
