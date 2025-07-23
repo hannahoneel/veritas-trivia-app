@@ -266,6 +266,19 @@ function finishQuestion(startTime) {
   if (!gameState) return;
   const q = gameState.questions[gameState.current];
   const results = [];
+  // Gather all correct answers with their times
+  const correctAnswers = Object.entries(gameState.answers)
+    .filter(([username, ans]) => ans.answer === q.correct)
+    .map(([username, ans]) => ({ username, time: ans.time }));
+  // Sort by time ascending (fastest first)
+  correctAnswers.sort((a, b) => a.time - b.time);
+  // Assign bonus points
+  const bonusMap = [5, 3, 1];
+  const bonusByUsername = {};
+  correctAnswers.forEach((entry, idx) => {
+    if (idx < 3) bonusByUsername[entry.username] = bonusMap[idx];
+    else bonusByUsername[entry.username] = 0;
+  });
   Object.entries(gameState.scores).forEach(([username]) => {
     const ans = gameState.answers[username];
     let correct = false;
@@ -275,8 +288,7 @@ function finishQuestion(startTime) {
       correct = ans.answer === q.correct;
       time = ans.time;
       if (correct) {
-        points = 1000 - time * 30; // Faster = more points
-        if (points < 300) points = 300; // Minimum for correct
+        points = 10 + (bonusByUsername[username] || 0);
       }
     }
     if (correct) gameState.scores[username] += points;

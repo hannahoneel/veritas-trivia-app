@@ -97,7 +97,7 @@ function GamePage() {
   }, [gameOver, router, socket]);
 
   const handleAnswer = (option: string) => {
-    if (!socket || selected) return;
+    if (!socket || result) return;
     setSelected(option);
     socket.emit("answer", { answer: option });
   };
@@ -118,27 +118,50 @@ function GamePage() {
           <h2 style={{ color: "#f44f3f", fontWeight: 700 }}>Question {question.number} / {question.total}</h2>
           <div style={{ margin: "16px 0", color: "#272938" }} dangerouslySetInnerHTML={{ __html: question.question }} />
           <div style={{ marginBottom: 16 }}>
-            {question.options.map((opt: string) => (
-              <button
-                key={opt}
-                onClick={() => handleAnswer(opt)}
-                disabled={!!selected}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  marginBottom: 8,
-                  padding: 10,
-                  background: selected === opt ? "#f44f3f" : "#f7f7f7",
-                  color: selected === opt ? "#fff" : "#272938",
-                  border: selected === opt ? "2px solid #f44f3f" : "1px solid #ccc",
-                  borderRadius: 4,
-                  cursor: selected ? "not-allowed" : "pointer",
-                  fontWeight: 600,
-                  fontSize: 16
-                }}
-                dangerouslySetInnerHTML={{ __html: opt }}
-              />
-            ))}
+            {question.options.map((opt: string) => {
+              // Default button style
+              let buttonStyle = {
+                display: "block",
+                width: "100%",
+                marginBottom: 8,
+                padding: 10,
+                background: selected === opt ? "#f44f3f" : "#f7f7f7",
+                color: selected === opt ? "#fff" : "#272938",
+                border: selected === opt ? "2px solid #f44f3f" : "1px solid #ccc",
+                borderRadius: 4,
+                cursor: result ? "not-allowed" : "pointer",
+                fontWeight: 600,
+                fontSize: 16
+              };
+              // Only apply result highlighting if result is present (i.e., after timer is done and answer is revealed)
+              if (result) {
+                if (opt === selected && selected === result.correct) {
+                  // User's selected answer and it's correct
+                  buttonStyle.background = "#4caf50"; // green
+                  buttonStyle.color = "#fff";
+                  buttonStyle.border = "2px solid #388e3c";
+                } else if (opt === selected && selected !== result.correct) {
+                  // User's selected answer and it's wrong
+                  buttonStyle.background = "#f44336"; // red
+                  buttonStyle.color = "#fff";
+                  buttonStyle.border = "2px solid #b71c1c";
+                } else if (opt === result.correct) {
+                  // Show the correct answer (if not selected)
+                  buttonStyle.background = "#c8e6c9"; // light green
+                  buttonStyle.color = "#272938";
+                  buttonStyle.border = "2px solid #388e3c";
+                }
+              }
+              return (
+                <button
+                  key={opt}
+                  onClick={() => handleAnswer(opt)}
+                  disabled={!!result}
+                  style={buttonStyle}
+                  dangerouslySetInnerHTML={{ __html: opt }}
+                />
+              );
+            })}
           </div>
           <div style={{ marginBottom: 16, color: "#272938" }}>
             <strong>Time left:</strong> {timer}s
@@ -148,6 +171,9 @@ function GamePage() {
       {result && (
         <div style={{ marginTop: 16, color: "#272938" }}>
           <div><strong>Correct Answer:</strong> <span style={{ color: "#f44f3f", fontWeight: 700 }} dangerouslySetInnerHTML={{ __html: result.correct }} /></div>
+          <div style={{ margin: "8px 0" }}>
+            <strong>Correctly Answered By:</strong> {result.results.filter(r => r.correct).map(r => r.username).join(", ") || "None"}
+          </div>
           <h4 style={{ color: "#58100f", fontWeight: 700 }}>Leaderboard</h4>
           <ol style={{ color: "#272938" }}>
             {Object.entries(result.scores)
@@ -160,7 +186,7 @@ function GamePage() {
       )}
       <div style={{ marginTop: 24, display: "flex", gap: 12 }}>
         {username === host ? (
-          <button onClick={handleStopGame} style={{ background: "#58100f", color: "#fff", border: "none", borderRadius: 4, padding: "10px 20px", fontWeight: 700 }}>
+          <button onClick={handleStopGame} style={{ background: "#f7f7f7", color: "#58100f", border: "1px solid #ccc", borderRadius: 4, padding: "10px 20px", fontWeight: 500, boxShadow: "none" }}>
             Stop Game
           </button>
         ) : (

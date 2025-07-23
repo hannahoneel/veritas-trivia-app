@@ -128,15 +128,15 @@ export default function LobbyPage() {
 
   if (gameStarted) {
     return (
-      <div style={{ maxWidth: 400, margin: "40px auto", padding: 24, borderRadius: 8, border: "1px solid #eee", background: "#fff" }}>
-        <h2 style={{ color: "rgb(37, 150, 190)" }}>Game is starting!</h2>
+      <div style={{ maxWidth: 400, margin: "40px auto", padding: 24, borderRadius: 8, border: "1px solid #eee", background: "#fff", color: "#272938" }}>
+        <h2 style={{ color: "#f44f3f", fontWeight: 700 }}>Game is starting!</h2>
         {startedOptions && (
           <div style={{ margin: "16px 0" }}>
             <div><strong>Difficulty:</strong> {startedOptions.difficulty}</div>
             <div><strong>Topic:</strong> {startedOptions.topic}</div>
           </div>
         )}
-        <p>Get ready for the first question...</p>
+        <p style={{ color: "#58100f", fontWeight: 600 }}>Get ready for the first question...</p>
       </div>
     );
   }
