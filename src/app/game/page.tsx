@@ -84,17 +84,8 @@ function GamePage() {
     return () => clearInterval(interval);
   }, [question]);
 
-  useEffect(() => {
-    if (gameOver) {
-      setTimeout(() => {
-        setShowThanks(true);
-        setTimeout(() => {
-          socket.disconnect();
-          router.push("/lobby");
-        }, 4000);
-      }, 2000); // Show leaderboard for 2s, then thanks for 4s
-    }
-  }, [gameOver, router, socket]);
+  // Remove the auto-redirect effect
+  // No auto-redirect; leaderboard will persist
 
   const handleAnswer = (option: string) => {
     if (!socket || result) return;
@@ -110,6 +101,11 @@ function GamePage() {
     router.push("/lobby");
   };
 
+  const handleReturnToLobby = () => {
+    socket.disconnect();
+    router.push("/lobby");
+  };
+
   return (
     <div style={{ maxWidth: 500, margin: "40px auto", padding: 24, borderRadius: 8, border: "1px solid #eee", background: "#fff", color: "#272938" }}>
       <h1 style={{ color: "#58100f", fontWeight: 800, fontSize: 28, textAlign: "center", marginBottom: 24, letterSpacing: 1 }}>Veritas Trivia App</h1>
@@ -120,7 +116,7 @@ function GamePage() {
           <div style={{ marginBottom: 16 }}>
             {question.options.map((opt: string) => {
               // Default button style
-              let buttonStyle = {
+              const buttonStyle = {
                 display: "block",
                 width: "100%",
                 marginBottom: 8,
@@ -195,10 +191,12 @@ function GamePage() {
           </button>
         )}
       </div>
-      {showThanks && (
+      {gameOver && (
         <div style={{ marginTop: 32, textAlign: "center" }}>
           <h2 style={{ color: "#f44f3f", marginBottom: 24 }}>Thank you for playing!</h2>
-          <div style={{ color: "#272938" }}>Returning to lobby...</div>
+          <button onClick={handleReturnToLobby} style={{ background: "#58100f", color: "#fff", border: "none", borderRadius: 4, padding: "12px 28px", fontWeight: 700, fontSize: 18, marginTop: 16 }}>
+            Return to Lobby
+          </button>
         </div>
       )}
     </div>
