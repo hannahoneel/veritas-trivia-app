@@ -166,7 +166,7 @@ function GamePage() {
       )}
       {result && (
         <div style={{ marginTop: 16, color: "#272938" }}>
-          <div><strong>Correct Answer:</strong> <span style={{ color: "#f44f3f", fontWeight: 700 }} dangerouslySetInnerHTML={{ __html: result.correct }} /></div>
+          <div><strong>Correct Answer:</strong> <span style={{ color: "#4caf50", fontWeight: 700 }} dangerouslySetInnerHTML={{ __html: result.correct }} /></div>
           <div style={{ margin: "8px 0" }}>
             <strong>Correctly Answered By:</strong> {
               (() => {
@@ -174,14 +174,14 @@ function GamePage() {
                 if (correctAnswers.length === 0) {
                   return <span style={{ color: "#666" }}>None</span>;
                 }
-                return correctAnswers.map((r, index) => (
-                  <span key={r.username}>
-                    <span style={{ color: "#4caf50", fontWeight: 600 }}>
-                      {r.username} (+{r.points})
-                    </span>
-                    {index < correctAnswers.length - 1 ? ", " : ""}
-                  </span>
-                ));
+                                 return correctAnswers.map((r, index) => (
+                   <span key={r.username}>
+                     <span style={{ fontWeight: 600 }}>
+                       {r.username} (+{r.points})
+                     </span>
+                     {index < correctAnswers.length - 1 ? ", " : ""}
+                   </span>
+                 ));
               })()
             }
           </div>
@@ -208,8 +208,221 @@ function GamePage() {
       </div>
       {gameOver && (
         <div style={{ marginTop: 32, textAlign: "center" }}>
-          <h2 style={{ color: "#f44f3f", marginBottom: 24 }}>Thank you for playing!</h2>
-          <button onClick={handleReturnToLobby} style={{ background: "#58100f", color: "#fff", border: "none", borderRadius: 4, padding: "12px 28px", fontWeight: 700, fontSize: 18, marginTop: 16 }}>
+          <h1 style={{ color: "#58100f", fontWeight: 800, fontSize: 32, marginBottom: 32, textAlign: "center" }}>
+            🎉 Game Complete! 🎉
+          </h1>
+          
+          {/* Podium */}
+          <div style={{ 
+            display: "flex", 
+            justifyContent: "center", 
+            alignItems: "flex-end", 
+            gap: 8, 
+            marginBottom: 32,
+            height: 200
+          }}>
+            {/* 2nd Place */}
+            {finalLeaderboard[1] && (
+              <div style={{ 
+                display: "flex", 
+                flexDirection: "column", 
+                alignItems: "center",
+                width: 120
+              }}>
+                <div style={{ 
+                  background: "#C0C0C0", 
+                  color: "#333", 
+                  padding: "8px 12px", 
+                  borderRadius: "8px 8px 0 0", 
+                  fontWeight: 700, 
+                  fontSize: 14,
+                  textAlign: "center",
+                  minHeight: 40,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center"
+                }}>
+                  {finalLeaderboard[1].username}
+                </div>
+                <div style={{ 
+                  background: "#C0C0C0", 
+                  height: 80, 
+                  width: 120, 
+                  borderRadius: "8px 8px 0 0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 24,
+                  fontWeight: 700,
+                  color: "#333"
+                }}>
+                  2nd
+                </div>
+                <div style={{ 
+                  background: "#C0C0C0", 
+                  height: 40, 
+                  width: 120, 
+                  borderRadius: "0 0 8px 8px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: "#333"
+                }}>
+                  {finalLeaderboard[1].score} pts
+                </div>
+              </div>
+            )}
+            
+            {/* 1st Place */}
+            {finalLeaderboard[0] && (
+              <div style={{ 
+                display: "flex", 
+                flexDirection: "column", 
+                alignItems: "center",
+                width: 140
+              }}>
+                <div style={{ 
+                  background: "#FFD700", 
+                  color: "#333", 
+                  padding: "8px 12px", 
+                  borderRadius: "8px 8px 0 0", 
+                  fontWeight: 700, 
+                  fontSize: 16,
+                  textAlign: "center",
+                  minHeight: 40,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center"
+                }}>
+                  {finalLeaderboard[0].username}
+                </div>
+                <div style={{ 
+                  background: "#FFD700", 
+                  height: 120, 
+                  width: 140, 
+                  borderRadius: "8px 8px 0 0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 28,
+                  fontWeight: 700,
+                  color: "#333"
+                }}>
+                  1st
+                </div>
+                <div style={{ 
+                  background: "#FFD700", 
+                  height: 40, 
+                  width: 140, 
+                  borderRadius: "0 0 8px 8px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 18,
+                  fontWeight: 600,
+                  color: "#333"
+                }}>
+                  {finalLeaderboard[0].score} pts
+                </div>
+              </div>
+            )}
+            
+            {/* 3rd Place */}
+            {finalLeaderboard[2] && (
+              <div style={{ 
+                display: "flex", 
+                flexDirection: "column", 
+                alignItems: "center",
+                width: 120
+              }}>
+                <div style={{ 
+                  background: "#CD7F32", 
+                  color: "#333", 
+                  padding: "8px 12px", 
+                  borderRadius: "8px 8px 0 0", 
+                  fontWeight: 700, 
+                  fontSize: 14,
+                  textAlign: "center",
+                  minHeight: 40,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center"
+                }}>
+                  {finalLeaderboard[2].username}
+                </div>
+                <div style={{ 
+                  background: "#CD7F32", 
+                  height: 60, 
+                  width: 120, 
+                  borderRadius: "8px 8px 0 0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 20,
+                  fontWeight: 700,
+                  color: "#333"
+                }}>
+                  3rd
+                </div>
+                <div style={{ 
+                  background: "#CD7F32", 
+                  height: 40, 
+                  width: 120, 
+                  borderRadius: "0 0 8px 8px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: "#333"
+                }}>
+                  {finalLeaderboard[2].score} pts
+                </div>
+              </div>
+            )}
+          </div>
+          
+          {/* Full Leaderboard */}
+          {finalLeaderboard.length > 3 && (
+            <div style={{ marginBottom: 32 }}>
+              <h3 style={{ color: "#58100f", fontWeight: 700, marginBottom: 16 }}>Full Leaderboard</h3>
+              <div style={{ 
+                background: "#f8f9fa", 
+                padding: 16, 
+                borderRadius: 8, 
+                border: "1px solid #e9ecef",
+                maxWidth: 300,
+                margin: "0 auto"
+              }}>
+                {finalLeaderboard.slice(3).map((player, index) => (
+                  <div key={player.username} style={{ 
+                    display: "flex", 
+                    justifyContent: "space-between", 
+                    padding: "4px 0",
+                    borderBottom: index < finalLeaderboard.length - 4 ? "1px solid #dee2e6" : "none"
+                  }}>
+                    <span style={{ fontWeight: 600 }}>{index + 4}. {player.username}</span>
+                    <span style={{ fontWeight: 600, color: "#58100f" }}>{player.score} pts</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          <button onClick={handleReturnToLobby} style={{ 
+            background: "#58100f", 
+            color: "#fff", 
+            border: "none", 
+            borderRadius: 8, 
+            padding: "16px 32px", 
+            fontWeight: 700, 
+            fontSize: 18, 
+            cursor: "pointer",
+            boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+            transition: "transform 0.2s"
+          }}>
             Return to Lobby
           </button>
         </div>
