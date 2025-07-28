@@ -123,6 +123,13 @@ io.on('connection', (socket) => {
       socket.emit('join_error', { error: 'Username already taken.' });
       return;
     }
+    
+    // Prevent joining if a game is in progress
+    if (gameState && gameState.started) {
+      socket.emit('join_error', { error: 'A game is currently in progress. Please wait for it to finish.' });
+      return;
+    }
+    
     const isHost = players.length === 0;
     if (isHost) host = username;
     const player = { username, isHost, socketId: socket.id };
@@ -164,6 +171,13 @@ io.on('connection', (socket) => {
     if (!gameState || !gameState.started) return;
     const username = socket.data.username;
     if (!username) return;
+    
+    // Only allow players who were in the original game to signal ready
+    if (!gameState.scores.hasOwnProperty(username)) {
+      console.log(`Player ${username} tried to join mid-game, ignoring ready signal`);
+      return;
+    }
+    
     gameState.ready.add(username);
     // When all players are ready, send the first question
     const allReady = players.every(p => gameState.ready.has(p.username));
@@ -278,6 +292,20 @@ io.on('connection', (socket) => {
     io.emit('lobby_update', {
       players: players.map((p) => ({ username: p.username, isHost: p.isHost })),
       host
+    });
+  });
+
+  // Check if player is in current game
+  socket.on('check_game_status', ({ username }) => {
+    if (!username) return;
+    
+    const isInGame = gameState && gameState.started && 
+                     (players.some(p => p.username === username) || 
+                      Object.keys(gameState.scores).includes(username));
+    
+    socket.emit('game_status', { 
+      inGame: isInGame,
+      message: isInGame ? "You are in the game" : "You are not in the current game"
     });
   });
 });

@@ -46,8 +46,14 @@ function GamePage() {
   const host = searchParams.get("host") || "";
 
   useEffect(() => {
+    // Check if we're rejoining a game in progress
+    const checkGameStatus = () => {
+      socket.emit("check_game_status", { username });
+    };
+    
     // Notify backend that this player is ready for the first question
     socket.emit("ready_for_question");
+    
     const handleQuestion = (q: GameQuestion) => {
       console.log("Received question:", q);
       setQuestion(q);
@@ -60,8 +66,17 @@ function GamePage() {
       setResult(data);
       setScores(data.scores);
     };
+    const handleGameStatus = (data: { inGame: boolean; message?: string }) => {
+      if (!data.inGame) {
+        // Player is not in the current game, redirect to lobby
+        alert("You have been disconnected from the game. Redirecting to lobby.");
+        router.push("/lobby");
+      }
+    };
+    
     socket.on("question", handleQuestion);
     socket.on("question_result", handleResult);
+    socket.on("game_status", handleGameStatus);
     socket.on("game_over", (data) => {
       setGameOver(true);
       setFinalLeaderboard(data.leaderboard);
@@ -71,13 +86,18 @@ function GamePage() {
     socket.on("game_stopped", () => {
       router.push("/lobby");
     });
+    
+    // Check game status after a short delay
+    setTimeout(checkGameStatus, 1000);
+    
     return () => {
       socket.off("question", handleQuestion);
       socket.off("question_result", handleResult);
+      socket.off("game_status", handleGameStatus);
       socket.off("game_over");
       socket.off("game_stopped");
     };
-  }, [socket, router]);
+  }, [socket, router, username]);
 
   useEffect(() => {
     if (!question) return;
@@ -200,7 +220,7 @@ function GamePage() {
         </div>
       )}
       <div style={{ marginTop: 24, display: "flex", gap: 12 }}>
-        {username === currentHost ? (
+        {username === host ? (
           <button onClick={handleStopGame} style={{ background: "#f7f7f7", color: "#58100f", border: "1px solid #ccc", borderRadius: 4, padding: "10px 20px", fontWeight: 500, boxShadow: "none" }}>
             Stop Game
           </button>
