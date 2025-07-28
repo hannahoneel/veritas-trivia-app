@@ -88,6 +88,7 @@ function sendQuestion() {
   if (!gameState) return;
   const q = gameState.questions[gameState.current];
   gameState.answers = {}; // Reset answers for this question
+  gameState.questionStartTime = Date.now(); // Store the start time for this question
   io.emit('question', {
     number: gameState.current + 1,
     total: gameState.questions.length,
@@ -95,11 +96,9 @@ function sendQuestion() {
     options: q.options,
     time: 20
   });
-  // Start 20s timer
-  let timeLeft = 20;
-  const startTime = Date.now();
+  // Start 20s timer - always give exactly 20 seconds
   questionTimer = setTimeout(() => {
-    finishQuestion(startTime);
+    finishQuestion(gameState.questionStartTime);
   }, 20000);
 }
 
@@ -239,14 +238,27 @@ io.on('connection', (socket) => {
   socket.on('answer', ({ answer }) => {
     if (!gameState || !gameState.started) return;
     const username = socket.data.username;
-    if (!username || gameState.answers[username]) return; // Already answered
-    const timeTaken = Math.floor((Date.now() - (gameState.questionStartTime || Date.now())) / 1000);
-    gameState.answers[username] = { answer, time: timeTaken };
-    // If all players answered, finish early
-    if (Object.keys(gameState.answers).length === Object.keys(gameState.scores).length) {
-      if (questionTimer) clearTimeout(questionTimer);
-      finishQuestion(gameState.questionStartTime);
+    if (!username) return;
+    
+    const currentTime = Math.floor((Date.now() - gameState.questionStartTime) / 1000);
+    const q = gameState.questions[gameState.current];
+    const isCorrectAnswer = answer === q.correct;
+    
+    // If this is their first answer
+    if (!gameState.answers[username]) {
+      gameState.answers[username] = { answer, time: currentTime };
+    } else {
+      // They're switching answers
+      if (isCorrectAnswer) {
+        // Switching to correct answer - record this as the new correct time
+        gameState.answers[username] = { answer, time: currentTime };
+      } else {
+        // Switching to wrong answer - record the wrong answer time
+        gameState.answers[username] = { answer, time: currentTime };
+      }
     }
+    
+    // No early finish - everyone gets exactly 20 seconds
   });
 
   // Player takes over as host
@@ -316,7 +328,7 @@ function finishQuestion(startTime) {
       players = [];
       host = null;
     }
-  }, 5000); // Show results for 5s before next question
+  }, 10000); // Show results for 10s before next question
 }
 
 const PORT = process.env.PORT || 4000;
