@@ -38,6 +38,7 @@ function GamePage() {
   const [gameOver, setGameOver] = useState(false);
   const [finalLeaderboard, setFinalLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [showThanks, setShowThanks] = useState(false);
+  const [celebrationGif, setCelebrationGif] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const username = searchParams.get("username") || "";
@@ -63,6 +64,7 @@ function GamePage() {
     socket.on("game_over", (data) => {
       setGameOver(true);
       setFinalLeaderboard(data.leaderboard);
+      setCelebrationGif(data.celebrationGif || null);
     });
     socket.on("game_stopped", () => {
       router.push("/lobby");
@@ -164,7 +166,7 @@ function GamePage() {
           </div>
         </>
       )}
-      {result && (
+            {result && !gameOver && (
         <div style={{ marginTop: 16, color: "#272938" }}>
           <div><strong>Correct Answer:</strong> <span style={{ color: "#4caf50", fontWeight: 700 }} dangerouslySetInnerHTML={{ __html: result.correct }} /></div>
           <div style={{ margin: "8px 0" }}>
@@ -174,14 +176,14 @@ function GamePage() {
                 if (correctAnswers.length === 0) {
                   return <span style={{ color: "#666" }}>None</span>;
                 }
-                                 return correctAnswers.map((r, index) => (
-                   <span key={r.username}>
-                     <span style={{ fontWeight: 600 }}>
-                       {r.username} (+{r.points})
-                     </span>
-                     {index < correctAnswers.length - 1 ? ", " : ""}
-                   </span>
-                 ));
+                return correctAnswers.map((r, index) => (
+                  <span key={r.username}>
+                    <span style={{ fontWeight: 600 }}>
+                      {r.username} (+{r.points})
+                    </span>
+                    {index < correctAnswers.length - 1 ? ", " : ""}
+                  </span>
+                ));
               })()
             }
           </div>
@@ -209,7 +211,7 @@ function GamePage() {
       {gameOver && (
         <div style={{ marginTop: 32, textAlign: "center" }}>
           <h1 style={{ color: "#58100f", fontWeight: 800, fontSize: 32, marginBottom: 32, textAlign: "center" }}>
-            🎉 Game Complete! 🎉
+            🎉 Thanks for Playing! 🎉
           </h1>
           
           {/* Podium */}
@@ -411,20 +413,96 @@ function GamePage() {
             </div>
           )}
           
-          <button onClick={handleReturnToLobby} style={{ 
-            background: "#58100f", 
-            color: "#fff", 
-            border: "none", 
-            borderRadius: 8, 
-            padding: "16px 32px", 
-            fontWeight: 700, 
-            fontSize: 18, 
-            cursor: "pointer",
-            boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-            transition: "transform 0.2s"
-          }}>
-            Return to Lobby
-          </button>
+                     {celebrationGif && (
+             <div style={{ marginTop: 32, marginBottom: 24 }}>
+               <img 
+                 src={celebrationGif} 
+                 alt="Celebration!" 
+                 style={{ 
+                   maxWidth: "100%", 
+                   maxHeight: 200, 
+                   borderRadius: 8,
+                   boxShadow: "0 4px 8px rgba(0,0,0,0.1)"
+                 }} 
+               />
+             </div>
+           )}
+           
+           {/* Slack Results for Host */}
+           {username === host && (
+             <div style={{ 
+               marginTop: 32, 
+               marginBottom: 24, 
+               background: "#f8f9fa", 
+               padding: 20, 
+               borderRadius: 8, 
+               border: "1px solid #e9ecef",
+               textAlign: "left"
+             }}>
+               <h4 style={{ color: "#58100f", fontWeight: 700, marginBottom: 16, textAlign: "center" }}>
+                 📋 Copy for Slack
+               </h4>
+               <div style={{ 
+                 background: "#fff", 
+                 padding: 16, 
+                 borderRadius: 6, 
+                 border: "1px solid #dee2e6",
+                 fontFamily: "monospace",
+                 fontSize: 14,
+                 lineHeight: 1.5,
+                 color: "#272938",
+                 whiteSpace: "pre-wrap",
+                 cursor: "text"
+               }}>
+                 {(() => {
+                   const today = new Date().toLocaleDateString('en-US', { 
+                     weekday: 'long', 
+                     year: 'numeric', 
+                     month: 'long', 
+                     day: 'numeric' 
+                   });
+                   
+                   let slackText = `🏆 Trivia on ${today} 🏆\nThe winners are:\n`;
+                   
+                   if (finalLeaderboard[0]) {
+                     slackText += `🥇 @${finalLeaderboard[0].username} - ${finalLeaderboard[0].score} pts\n`;
+                   }
+                   if (finalLeaderboard[1]) {
+                     slackText += `🥈 @${finalLeaderboard[1].username} - ${finalLeaderboard[1].score} pts\n`;
+                   }
+                   if (finalLeaderboard[2]) {
+                     slackText += `🥉 @${finalLeaderboard[2].username} - ${finalLeaderboard[2].score} pts`;
+                   }
+                   
+                   return slackText;
+                 })()}
+               </div>
+               <p style={{ 
+                 fontSize: 12, 
+                 color: "#666", 
+                 marginTop: 8, 
+                 textAlign: "center",
+                 fontStyle: "italic"
+               }}>
+                 To paste into Slack:
+               </p>
+             </div>
+           )}
+           
+           <button onClick={handleReturnToLobby} style={{ 
+             background: "#58100f", 
+             color: "#fff", 
+             border: "none", 
+             borderRadius: 8, 
+             padding: "16px 32px", 
+             fontWeight: 700, 
+             fontSize: 18, 
+             cursor: "pointer",
+             boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+             transition: "transform 0.2s"
+           }}>
+             Return to Lobby
+           </button>
         </div>
       )}
     </div>

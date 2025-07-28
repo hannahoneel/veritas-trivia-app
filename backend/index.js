@@ -320,7 +320,10 @@ function finishQuestion(startTime) {
     scores: gameState.scores
   });
   // Next question or end game
-  setTimeout(() => {
+  const isLastQuestion = gameState.current + 1 >= gameState.questions.length;
+  const delay = isLastQuestion ? 2000 : 10000; // 2 seconds for last question, 10 seconds for others
+  
+  setTimeout(async () => {
     if (!gameState) return;
     if (gameState.current + 1 < gameState.questions.length) {
       gameState.current++;
@@ -330,13 +333,38 @@ function finishQuestion(startTime) {
       const leaderboard = Object.entries(gameState.scores)
         .map(([username, score]) => ({ username, score }))
         .sort((a, b) => b.score - a.score);
-      io.emit('game_over', { leaderboard: leaderboard.slice(0, 3), all: leaderboard });
+      
+      // Get celebration GIF
+      const celebrationGif = await getCelebrationGif();
+      
+      io.emit('game_over', { 
+        leaderboard: leaderboard.slice(0, 3), 
+        all: leaderboard,
+        celebrationGif 
+      });
       gameState = null;
       // Clear lobby after game over
       players = [];
       host = null;
     }
-  }, 10000); // Show results for 10s before next question
+  }, delay); // Show results for 2s (last question) or 10s (other questions)
+}
+
+const GIPHY_API_KEY = "o4KYFUHKvNK0kmWuZvYPIbuvPANbC3JB";
+
+async function getCelebrationGif() {
+  if (!GIPHY_API_KEY) return null;
+  
+  try {
+    const response = await fetch(
+      `https://api.giphy.com/v1/gifs/random?api_key=${GIPHY_API_KEY}&tag=celebration&rating=g`
+    );
+    const data = await response.json();
+    return data.data.images.original.url;
+  } catch (error) {
+    console.error('Failed to fetch GIF:', error);
+    return null;
+  }
 }
 
 const PORT = process.env.PORT || 4000;
