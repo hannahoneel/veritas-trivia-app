@@ -90,7 +90,7 @@ export default function LobbyPage() {
     socket.on("game_started", (data) => {
       setGameStarted(true);
       setStartedOptions(data.options || null);
-      router.push("/game");
+      router.push(`/game?username=${encodeURIComponent(username)}&host=${encodeURIComponent(host || '')}`);
     });
     socket.on("connect", () => setError(""));
     return () => {

@@ -39,6 +39,7 @@ function GamePage() {
   const [finalLeaderboard, setFinalLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [showThanks, setShowThanks] = useState(false);
   const [celebrationGif, setCelebrationGif] = useState<string | null>(null);
+  const [currentHost, setCurrentHost] = useState<string>("");
   const router = useRouter();
   const searchParams = useSearchParams();
   const username = searchParams.get("username") || "";
@@ -65,6 +66,7 @@ function GamePage() {
       setGameOver(true);
       setFinalLeaderboard(data.leaderboard);
       setCelebrationGif(data.celebrationGif || null);
+      setCurrentHost(data.host || "");
     });
     socket.on("game_stopped", () => {
       router.push("/lobby");
@@ -111,7 +113,7 @@ function GamePage() {
   return (
     <div style={{ maxWidth: 500, margin: "40px auto", padding: 24, borderRadius: 8, border: "1px solid #eee", background: "#fff", color: "#272938" }}>
       <h1 style={{ color: "#58100f", fontWeight: 800, fontSize: 28, textAlign: "center", marginBottom: 24, letterSpacing: 1 }}>Veritas Trivia App</h1>
-      {question && (
+      {question && !gameOver && (
         <>
           <h2 style={{ color: "#f44f3f", fontWeight: 700 }}>Question {question.number} / {question.total}</h2>
           <div style={{ margin: "16px 0", color: "#272938" }} dangerouslySetInnerHTML={{ __html: question.question }} />
@@ -198,7 +200,7 @@ function GamePage() {
         </div>
       )}
       <div style={{ marginTop: 24, display: "flex", gap: 12 }}>
-        {username === host ? (
+        {username === currentHost ? (
           <button onClick={handleStopGame} style={{ background: "#f7f7f7", color: "#58100f", border: "1px solid #ccc", borderRadius: 4, padding: "10px 20px", fontWeight: 500, boxShadow: "none" }}>
             Stop Game
           </button>
@@ -429,7 +431,7 @@ function GamePage() {
            )}
            
            {/* Slack Results for Host */}
-           {username === host && (
+           {username === currentHost && (
              <div style={{ 
                marginTop: 32, 
                marginBottom: 24, 
@@ -477,15 +479,7 @@ function GamePage() {
                    return slackText;
                  })()}
                </div>
-               <p style={{ 
-                 fontSize: 12, 
-                 color: "#666", 
-                 marginTop: 8, 
-                 textAlign: "center",
-                 fontStyle: "italic"
-               }}>
-                 To paste into Slack:
-               </p>
+
              </div>
            )}
            

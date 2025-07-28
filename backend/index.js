@@ -340,7 +340,8 @@ function finishQuestion(startTime) {
       io.emit('game_over', { 
         leaderboard: leaderboard.slice(0, 3), 
         all: leaderboard,
-        celebrationGif 
+        celebrationGif,
+        host 
       });
       gameState = null;
       // Clear lobby after game over
