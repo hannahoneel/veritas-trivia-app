@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import { useRouter } from "next/navigation";
 import { getSocket } from "../../socket";
@@ -10,6 +10,17 @@ export default function LobbyPage() {
   const [joined, setJoined] = useState(false);
   const [players, setPlayers] = useState<{ username: string; isHost: boolean }[]>([]);
   const [host, setHost] = useState<string | null>(null);
+  const usernameRef = useRef(username);
+  const hostRef = useRef(host);
+  
+  // Update refs when values change
+  useEffect(() => {
+    usernameRef.current = username;
+  }, [username]);
+  
+  useEffect(() => {
+    hostRef.current = host;
+  }, [host]);
   const [error, setError] = useState("");
   const [gameStarted, setGameStarted] = useState(false);
   const [difficulty, setDifficulty] = useState('medium');
@@ -74,6 +85,21 @@ export default function LobbyPage() {
   const router = useRouter();
 
   useEffect(() => {
+    // Reset lobby state when component mounts (returning from game)
+    const resetLobbyState = () => {
+      setJoined(false);
+      setUsername("");
+      setPlayers([]);
+      setHost(null);
+      setError("");
+      setGameStarted(false);
+      setStartedOptions(null);
+      setBecameHost(false);
+    };
+    
+    // Call reset on mount
+    resetLobbyState();
+    
     socket.on("lobby_update", (data) => {
       setPlayers(data.players);
       setHost(data.host);
@@ -90,7 +116,12 @@ export default function LobbyPage() {
     socket.on("game_started", (data) => {
       setGameStarted(true);
       setStartedOptions(data.options || null);
-      router.push(`/game?username=${encodeURIComponent(username)}&host=${encodeURIComponent(host || '')}`);
+      console.log("Lobby - Starting game with username:", username, "host:", host);
+      // Use the refs to get current values
+      const currentUsername = usernameRef.current;
+      const currentHost = hostRef.current;
+      console.log("Lobby - Current values from refs:", currentUsername, currentHost);
+      router.push(`/game?username=${encodeURIComponent(currentUsername)}&host=${encodeURIComponent(currentHost || '')}`);
     });
     socket.on("connect", () => setError(""));
     return () => {

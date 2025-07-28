@@ -97,6 +97,10 @@ function sendQuestion() {
   const q = gameState.questions[gameState.current];
   gameState.answers = {}; // Reset answers for this question
   gameState.questionStartTime = Date.now(); // Store the start time for this question
+  gameState.finishingQuestion = false; // Reset the finishing flag
+  
+  console.log(`Sending question ${gameState.current + 1} of ${gameState.questions.length}`);
+  
   io.emit('question', {
     number: gameState.current + 1,
     total: gameState.questions.length,
@@ -104,8 +108,15 @@ function sendQuestion() {
     options: q.options,
     time: 20
   });
+  // Clear any existing timer before creating a new one
+  if (questionTimer) {
+    clearTimeout(questionTimer);
+    console.log(`Cleared existing timer for question ${gameState.current + 1}`);
+  }
+  
   // Start 20s timer - always give exactly 20 seconds
   questionTimer = setTimeout(() => {
+    console.log(`Timer finished for question ${gameState.current + 1}`);
     finishQuestion(gameState.questionStartTime);
   }, 20000);
 }
@@ -266,6 +277,8 @@ io.on('connection', (socket) => {
     const q = gameState.questions[gameState.current];
     const isCorrectAnswer = answer === q.correct;
     
+    console.log(`Player ${username} answered question ${gameState.current + 1}: ${answer} (correct: ${isCorrectAnswer})`);
+    
     // If this is their first answer
     if (!gameState.answers[username]) {
       gameState.answers[username] = { answer, time: currentTime };
@@ -312,7 +325,16 @@ io.on('connection', (socket) => {
 
 function finishQuestion(startTime) {
   if (!gameState) return;
+  
+  // Prevent multiple finishQuestion calls for the same question
+  if (gameState.finishingQuestion) {
+    console.log(`Already finishing question ${gameState.current + 1}, skipping duplicate call`);
+    return;
+  }
+  
+  gameState.finishingQuestion = true;
   const q = gameState.questions[gameState.current];
+  console.log(`Finishing question ${gameState.current + 1} of ${gameState.questions.length}`);
   const results = [];
   // Gather all correct answers with their times
   const correctAnswers = Object.entries(gameState.answers)
@@ -353,8 +375,11 @@ function finishQuestion(startTime) {
   
   setTimeout(async () => {
     if (!gameState) return;
+    console.log(`Moving to next question. Current: ${gameState.current + 1}, Total: ${gameState.questions.length}`);
     if (gameState.current + 1 < gameState.questions.length) {
+      const oldCurrent = gameState.current;
       gameState.current++;
+      console.log(`Proceeding from question ${oldCurrent + 1} to question ${gameState.current + 1}`);
       sendQuestion();
     } else {
       // Game over

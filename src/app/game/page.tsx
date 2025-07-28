@@ -44,6 +44,10 @@ function GamePage() {
   const searchParams = useSearchParams();
   const username = searchParams.get("username") || "";
   const host = searchParams.get("host") || "";
+  
+  // Debug logging
+  console.log("Game page - username:", username, "host:", host, "currentHost:", currentHost);
+  console.log("Game page - URL params:", window.location.search);
 
   useEffect(() => {
     // Check if we're rejoining a game in progress
@@ -220,7 +224,7 @@ function GamePage() {
         </div>
       )}
       <div style={{ marginTop: 24, display: "flex", gap: 12 }}>
-        {username === host ? (
+        {(username === host || username === currentHost) ? (
           <button onClick={handleStopGame} style={{ background: "#f7f7f7", color: "#58100f", border: "1px solid #ccc", borderRadius: 4, padding: "10px 20px", fontWeight: 500, boxShadow: "none" }}>
             Stop Game
           </button>
