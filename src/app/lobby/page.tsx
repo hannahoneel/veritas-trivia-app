@@ -146,22 +146,6 @@ export default function LobbyPage() {
       <h1 style={{ color: "#58100f", fontWeight: 800, fontSize: 28, textAlign: "center", marginBottom: 24, letterSpacing: 1 }}>Veritas Trivia App</h1>
       <h2 style={{ color: "#f44f3f", fontWeight: 700 }}>Trivia Lobby</h2>
       
-      <div style={{ 
-        background: "#f8f9fa", 
-        padding: 16, 
-        borderRadius: 6, 
-        marginBottom: 20, 
-        border: "1px solid #e9ecef",
-        color: "#272938"
-      }}>
-        <h3 style={{ color: "#58100f", fontWeight: 700, marginBottom: 12, fontSize: 16 }}>Scoring System</h3>
-        <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.5 }}>
-          <li><strong>10 points</strong> for each correct answer</li>
-          <li><strong>5 bonus points</strong> for being the first to answer correctly</li>
-          <li><strong>3 bonus points</strong> for being the second to answer correctly</li>
-          <li><strong>1 bonus point</strong> for being the third to answer correctly</li>
-        </ul>
-      </div>
       {!joined ? (
         <form onSubmit={handleJoin}>
           <input
@@ -178,6 +162,22 @@ export default function LobbyPage() {
         </form>
       ) : (
         <>
+          <div style={{ 
+            background: "#f8f9fa", 
+            padding: 16, 
+            borderRadius: 6, 
+            marginBottom: 20, 
+            border: "1px solid #e9ecef",
+            color: "#272938"
+          }}>
+            <h3 style={{ color: "#58100f", fontWeight: 700, marginBottom: 12, fontSize: 16 }}>Scoring System</h3>
+            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.5 }}>
+              <li><strong>10 points</strong> for each correct answer</li>
+              <li><strong>5 bonus points</strong> for being the first to answer correctly</li>
+              <li><strong>3 bonus points</strong> for being the second to answer correctly</li>
+              <li><strong>1 bonus point</strong> for being the third to answer correctly</li>
+            </ul>
+          </div>
           <div style={{ marginBottom: 16 }}>
             <strong style={{ color: '#272938' }}>Players in Lobby:</strong>
             <ul>

@@ -168,7 +168,22 @@ function GamePage() {
         <div style={{ marginTop: 16, color: "#272938" }}>
           <div><strong>Correct Answer:</strong> <span style={{ color: "#f44f3f", fontWeight: 700 }} dangerouslySetInnerHTML={{ __html: result.correct }} /></div>
           <div style={{ margin: "8px 0" }}>
-            <strong>Correctly Answered By:</strong> {result.results.filter(r => r.correct).map(r => r.username).join(", ") || "None"}
+            <strong>Correctly Answered By:</strong> {
+              (() => {
+                const correctAnswers = result.results.filter(r => r.correct);
+                if (correctAnswers.length === 0) {
+                  return <span style={{ color: "#666" }}>None</span>;
+                }
+                return correctAnswers.map((r, index) => (
+                  <span key={r.username}>
+                    <span style={{ color: "#4caf50", fontWeight: 600 }}>
+                      {r.username} (+{r.points})
+                    </span>
+                    {index < correctAnswers.length - 1 ? ", " : ""}
+                  </span>
+                ));
+              })()
+            }
           </div>
           <h4 style={{ color: "#58100f", fontWeight: 700 }}>Leaderboard</h4>
           <ol style={{ color: "#272938" }}>

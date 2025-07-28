@@ -57,21 +57,29 @@ async function fetchQuestions({ topic, difficulty }) {
   const category = categoryMap[topic] || 9;
   // Use difficulty string directly from frontend
   const diff = difficulty || 'medium';
-  const url = `https://opentdb.com/api.php?amount=10&type=multiple&category=${category}&difficulty=${diff}`;
+  
+  // Add randomization parameters to the API call
+  const timestamp = Date.now(); // Add timestamp to prevent caching
+  const url = `https://opentdb.com/api.php?amount=10&type=multiple&category=${category}&difficulty=${diff}&t=${timestamp}`;
+  
   try {
     const res = await fetch(url);
     const data = await res.json();
     if (data.results && data.results.length === 10) {
-      // Format questions
-      return data.results.map(q => ({
+      // Format questions and shuffle the order of questions themselves
+      const formattedQuestions = data.results.map(q => ({
         question: q.question,
         options: shuffle([q.correct_answer, ...q.incorrect_answers]),
         correct: q.correct_answer
       }));
+      
+      // Shuffle the order of questions to add more randomness
+      return shuffle(formattedQuestions);
     }
   } catch (e) {
     console.error('Failed to fetch questions:', e);
   }
+  
   // Fallback dummy data
   return Array.from({ length: 10 }).map((_, i) => ({
     question: `Dummy Question ${i + 1}?`,
