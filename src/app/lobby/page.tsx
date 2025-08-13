@@ -52,8 +52,8 @@ export default function LobbyPage() {
     { label: "Japanese Anime & Manga", value: "Entertainment: Japanese Anime & Manga" },
     { label: "Cartoon & Animations", value: "Entertainment: Cartoon & Animations" }
   ];
-  const [topic, setTopic] = useState(topicOptions[0].value);
-  const [startedOptions, setStartedOptions] = useState<{ difficulty: number; topic: string } | null>(null);
+  const [selectedTopics, setSelectedTopics] = useState<string[]>([topicOptions[0].value]);
+  const [startedOptions, setStartedOptions] = useState<{ difficulty: number; topics: string[] } | null>(null);
   const [becameHost, setBecameHost] = useState(false);
   const topics = [
     "General Knowledge",
@@ -141,7 +141,7 @@ export default function LobbyPage() {
   };
 
   const handleStartGame = () => {
-    socket?.emit("start_game", { difficulty, topic });
+    socket?.emit("start_game", { difficulty, topics: selectedTopics });
   };
 
   const handleLeaveLobby = () => {
@@ -164,7 +164,7 @@ export default function LobbyPage() {
         {startedOptions && (
           <div style={{ margin: "16px 0" }}>
             <div><strong>Difficulty:</strong> {startedOptions.difficulty}</div>
-            <div><strong>Topic:</strong> {startedOptions.topic}</div>
+            <div><strong>Topics:</strong> {startedOptions.topics.join(", ")}</div>
           </div>
         )}
         <p style={{ color: "#58100f", fontWeight: 600 }}>Get ready for the first question...</p>
@@ -254,19 +254,48 @@ export default function LobbyPage() {
               </div>
               <div style={{ marginBottom: 16 }}>
                 <label>
-                  <span style={{ fontWeight: 700, color: '#272938' }}>Topic:</span>
-                  <select
-                    value={topic}
-                    onChange={e => setTopic(e.target.value)}
-                    style={{ width: "100%", padding: 6, borderRadius: 4, border: "1px solid #ccc", marginLeft: 8, color: "#272938", background: "#fff", fontWeight: 600 }}
-                  >
+                  <span style={{ fontWeight: 700, color: '#272938' }}>Categories:</span>
+                  <div style={{ marginTop: 8 }}>
                     {topicOptions.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      <label key={opt.value} style={{ display: "flex", alignItems: "center", marginBottom: 4 }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedTopics.includes(opt.value)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedTopics([...selectedTopics, opt.value]);
+                            } else {
+                              setSelectedTopics(selectedTopics.filter(t => t !== opt.value));
+                            }
+                          }}
+                          style={{ marginRight: 8 }}
+                        />
+                        <span style={{ color: "#272938", fontWeight: 500 }}>{opt.label}</span>
+                      </label>
                     ))}
-                  </select>
+                  </div>
+                  {selectedTopics.length === 0 && (
+                    <div style={{ color: "#f44f3f", fontSize: 14, marginTop: 4 }}>
+                      Please select at least one category
+                    </div>
+                  )}
                 </label>
               </div>
-              <button onClick={handleStartGame} style={{ width: "100%", padding: 10, background: "#58100f", color: "#fff", border: "none", borderRadius: 4, marginBottom: 8, fontWeight: 700 }}>
+              <button 
+                onClick={handleStartGame} 
+                disabled={selectedTopics.length === 0}
+                style={{ 
+                  width: "100%", 
+                  padding: 10, 
+                  background: selectedTopics.length === 0 ? "#ccc" : "#58100f", 
+                  color: "#fff", 
+                  border: "none", 
+                  borderRadius: 4, 
+                  marginBottom: 8, 
+                  fontWeight: 700,
+                  cursor: selectedTopics.length === 0 ? "not-allowed" : "pointer"
+                }}
+              >
                 Start Game
               </button>
             </>

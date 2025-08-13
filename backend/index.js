@@ -26,7 +26,7 @@ let gameOptions = null;
 let gameState = null;
 let questionTimer = null;
 
-async function fetchQuestions({ topic, difficulty }) {
+async function fetchQuestions({ topics, difficulty }) {
   // Map topic to Open Trivia DB category
   const categoryMap = {
     'General Knowledge': 9,
@@ -54,30 +54,44 @@ async function fetchQuestions({ topic, difficulty }) {
     'Entertainment: Japanese Anime & Manga': 31,
     'Entertainment: Cartoon & Animations': 32
   };
-  const category = categoryMap[topic] || 9;
+  
+  // Handle both single topic (string) and multiple topics (array)
+  const topicArray = Array.isArray(topics) ? topics : [topics];
+  const categories = topicArray.map(topic => categoryMap[topic] || 9);
+  
   // Use difficulty string directly from frontend
   const diff = difficulty || 'medium';
   
-  // Add randomization parameters to the API call
-  const timestamp = Date.now(); // Add timestamp to prevent caching
-  const url = `https://opentdb.com/api.php?amount=10&type=multiple&category=${category}&difficulty=${diff}&t=${timestamp}`;
+  // Fetch questions from multiple categories
+  const allQuestions = [];
+  const questionsPerCategory = Math.ceil(10 / categories.length);
   
-  try {
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.results && data.results.length === 10) {
-      // Format questions and shuffle the order of questions themselves
-      const formattedQuestions = data.results.map(q => ({
-        question: q.question,
-        options: shuffle([q.correct_answer, ...q.incorrect_answers]),
-        correct: q.correct_answer
-      }));
-      
-      // Shuffle the order of questions to add more randomness
-      return shuffle(formattedQuestions);
+    for (const category of categories) {
+    // Add randomization parameters to the API call
+    const timestamp = Date.now(); // Add timestamp to prevent caching
+    const url = `https://opentdb.com/api.php?amount=${questionsPerCategory}&type=multiple&category=${category}&difficulty=${diff}&t=${timestamp}`;
+    
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        // Format questions and shuffle the order of questions themselves
+        const formattedQuestions = data.results.map(q => ({
+          question: q.question,
+          options: shuffle([q.correct_answer, ...q.incorrect_answers]),
+          correct: q.correct_answer
+        }));
+        
+        allQuestions.push(...formattedQuestions);
+      }
+    } catch (e) {
+      console.error('Failed to fetch questions for category:', category, e);
     }
-  } catch (e) {
-    console.error('Failed to fetch questions:', e);
+  }
+  
+  // If we got enough questions, shuffle and return first 10
+  if (allQuestions.length >= 10) {
+    return shuffle(allQuestions).slice(0, 10);
   }
   
   // Fallback dummy data
@@ -282,6 +296,13 @@ io.on('connection', (socket) => {
     // If this is their first answer
     if (!gameState.answers[username]) {
       gameState.answers[username] = { answer, time: currentTime };
+      // Broadcast submission status to all players
+      const submissions = Object.keys(gameState.answers).map(name => ({
+        username: name,
+        time: gameState.answers[name].time
+      })).sort((a, b) => a.time - b.time);
+      
+      io.emit('submission_update', { submissions });
     } else {
       // They're switching answers
       if (isCorrectAnswer) {
@@ -371,7 +392,7 @@ function finishQuestion(startTime) {
   });
   // Next question or end game
   const isLastQuestion = gameState.current + 1 >= gameState.questions.length;
-  const delay = isLastQuestion ? 2000 : 10000; // 2 seconds for last question, 10 seconds for others
+  const delay = isLastQuestion ? 2000 : 15000; // 2 seconds for last question, 15 seconds for others (increased from 10)
   
   setTimeout(async () => {
     if (!gameState) return;

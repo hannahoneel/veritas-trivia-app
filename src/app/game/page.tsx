@@ -15,6 +15,11 @@ interface GameResult {
   results: Array<{ username: string; answer: string | null; correct: boolean; points: number; time: number }>;
   scores: Record<string, number>;
 }
+
+interface Submission {
+  username: string;
+  time: number;
+}
 interface LeaderboardEntry {
   username: string;
   score: number;
@@ -40,6 +45,7 @@ function GamePage() {
   const [showThanks, setShowThanks] = useState(false);
   const [celebrationGif, setCelebrationGif] = useState<string | null>(null);
   const [currentHost, setCurrentHost] = useState<string>("");
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
   const router = useRouter();
   const searchParams = useSearchParams();
   const username = searchParams.get("username") || "";
@@ -64,6 +70,7 @@ function GamePage() {
       setSelected(null);
       setResult(null);
       setTimer(q.time);
+      setSubmissions([]); // Reset submissions for new question
     };
     const handleResult = (data: GameResult) => {
       console.log("Received question_result:", data);
@@ -81,6 +88,9 @@ function GamePage() {
     socket.on("question", handleQuestion);
     socket.on("question_result", handleResult);
     socket.on("game_status", handleGameStatus);
+    socket.on("submission_update", (data: { submissions: Submission[] }) => {
+      setSubmissions(data.submissions);
+    });
     socket.on("game_over", (data) => {
       setGameOver(true);
       setFinalLeaderboard(data.leaderboard);
@@ -98,6 +108,7 @@ function GamePage() {
       socket.off("question", handleQuestion);
       socket.off("question_result", handleResult);
       socket.off("game_status", handleGameStatus);
+      socket.off("submission_update");
       socket.off("game_over");
       socket.off("game_stopped");
     };
@@ -190,6 +201,29 @@ function GamePage() {
           <div style={{ marginBottom: 16, color: "#272938" }}>
             <strong>Time left:</strong> {timer}s
           </div>
+          
+          {/* Submission Status */}
+          {submissions.length > 0 && (
+            <div style={{ 
+              marginBottom: 16, 
+              padding: 12, 
+              background: "#f8f9fa", 
+              borderRadius: 6, 
+              border: "1px solid #e9ecef" 
+            }}>
+              <div style={{ fontWeight: 600, color: "#58100f", marginBottom: 8 }}>
+                Answered ({submissions.length}/{Object.keys(scores).length}):
+              </div>
+              <div style={{ fontSize: 14, color: "#272938" }}>
+                {submissions.map((sub, index) => (
+                  <span key={sub.username}>
+                    <span style={{ fontWeight: 600 }}>{sub.username}</span>
+                    {index < submissions.length - 1 ? ", " : ""}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
             {result && !gameOver && (
@@ -488,7 +522,7 @@ function GamePage() {
                      day: 'numeric' 
                    });
                    
-                   let slackText = `🏆 Trivia on ${today} 🏆\nThe winners are:\n`;
+                   let slackText = `🏆 Trivia on ${today} 🏆\n\nThe winners are:\n`;
                    
                    if (finalLeaderboard[0]) {
                      slackText += `🥇 @${finalLeaderboard[0].username} - ${finalLeaderboard[0].score} pts\n`;
@@ -497,7 +531,7 @@ function GamePage() {
                      slackText += `🥈 @${finalLeaderboard[1].username} - ${finalLeaderboard[1].score} pts\n`;
                    }
                    if (finalLeaderboard[2]) {
-                     slackText += `🥉 @${finalLeaderboard[2].username} - ${finalLeaderboard[2].score} pts`;
+                     slackText += `🥉 @${finalLeaderboard[2].username} - ${finalLeaderboard[2].score} pts\n`;
                    }
                    
                    return slackText;
