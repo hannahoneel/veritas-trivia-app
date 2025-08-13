@@ -2,7 +2,6 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
-const fetch = require('node-fetch');
 
 const app = express();
 const server = http.createServer(app);
@@ -56,82 +55,78 @@ async function fetchQuestions({ topics, difficulty }) {
     'Entertainment: Cartoon & Animations': 32
   };
   
-  // Handle both single topic (string) and multiple topics (array)
-  const topicArray = Array.isArray(topics) ? topics : [topics];
-  const categories = topicArray.map(topic => categoryMap[topic] || 9);
+  // Get the single topic (first one if array, or the topic if string)
+  const topic = Array.isArray(topics) ? topics[0] : topics;
+  const category = categoryMap[topic] || 9;
   
   // Use difficulty string directly from frontend
   const diff = difficulty || 'medium';
   
-  // Fetch questions from multiple categories
-  const allQuestions = [];
-  const questionsPerCategory = Math.ceil(10 / categories.length);
+  console.log(`Fetching 10 questions for category ${category} (${topic}) with difficulty ${diff}`);
   
-    for (const category of categories) {
-    // Add randomization parameters to the API call
-    const timestamp = Date.now(); // Add timestamp to prevent caching
-    const url = `https://opentdb.com/api.php?amount=${questionsPerCategory}&type=multiple&category=${category}&difficulty=${diff}&t=${timestamp}`;
+  // Single API call for 10 questions
+  const url = `https://opentdb.com/api.php?amount=10&type=multiple&category=${category}&difficulty=${diff}&t=${Date.now()}`;
+  
+  try {
+    console.log(`Fetching questions with URL: ${url}`);
+    const res = await fetch(url);
+    const data = await res.json();
+    console.log(`API response:`, data);
     
-    // Add a small delay to avoid rate limiting
-    if (categories.indexOf(category) > 0) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
-    
-    try {
-      console.log(`Fetching questions for category ${category} with URL: ${url}`);
-      const res = await fetch(url);
-      const data = await res.json();
-      console.log(`API response for category ${category}:`, data);
+    if (data.results && data.results.length > 0) {
+      // Format questions and shuffle the order of questions themselves
+      const formattedQuestions = data.results.map(q => ({
+        question: q.question,
+        options: shuffle([q.correct_answer, ...q.incorrect_answers]),
+        correct: q.correct_answer
+      }));
       
-      if (data.results && data.results.length > 0) {
-        // Format questions and shuffle the order of questions themselves
-        const formattedQuestions = data.results.map(q => ({
-          question: q.question,
-          options: shuffle([q.correct_answer, ...q.incorrect_answers]),
-          correct: q.correct_answer
-        }));
-        
-        allQuestions.push(...formattedQuestions);
-        console.log(`Added ${data.results.length} questions from category ${category}`);
-      } else {
-        console.log(`No results for category ${category}, response:`, data);
-        // Try without difficulty if the difficulty-specific call failed
-        try {
-          const fallbackUrl = `https://opentdb.com/api.php?amount=${questionsPerCategory}&type=multiple&category=${category}&t=${Date.now()}`;
-          console.log(`Trying fallback URL: ${fallbackUrl}`);
-          const fallbackRes = await fetch(fallbackUrl);
-          const fallbackData = await fallbackRes.json();
-          console.log(`Fallback response for category ${category}:`, fallbackData);
-          
-          if (fallbackData.results && fallbackData.results.length > 0) {
-            const formattedQuestions = fallbackData.results.map(q => ({
-              question: q.question,
-              options: shuffle([q.correct_answer, ...q.incorrect_answers]),
-              correct: q.correct_answer
-            }));
-            
-            allQuestions.push(...formattedQuestions);
-            console.log(`Added ${fallbackData.results.length} fallback questions from category ${category}`);
-          }
-        } catch (fallbackError) {
-          console.error('Fallback also failed for category:', category, fallbackError);
-        }
+      console.log(`Successfully fetched ${data.results.length} questions`);
+      return shuffle(formattedQuestions);
+    } else {
+      console.log(`No results, response:`, data);
+      
+      // Log specific response codes for debugging
+      if (data.response_code !== undefined) {
+        const responseCodeMessages = {
+          0: "Success",
+          1: "No Results",
+          2: "Invalid Parameter",
+          3: "Token Not Found",
+          4: "Token Empty",
+          5: "Too Many Requests"
+        };
+        console.log(`Response code ${data.response_code}: ${responseCodeMessages[data.response_code] || 'Unknown'}`);
       }
-    } catch (e) {
-      console.error('Failed to fetch questions for category:', category, e);
+      
+      // Try without difficulty if the difficulty-specific call failed
+      try {
+        const fallbackUrl = `https://opentdb.com/api.php?amount=10&type=multiple&category=${category}&t=${Date.now()}`;
+        console.log(`Trying fallback URL: ${fallbackUrl}`);
+        const fallbackRes = await fetch(fallbackUrl);
+        const fallbackData = await fallbackRes.json();
+        console.log(`Fallback response:`, fallbackData);
+        
+        if (fallbackData.results && fallbackData.results.length > 0) {
+          const formattedQuestions = fallbackData.results.map(q => ({
+            question: q.question,
+            options: shuffle([q.correct_answer, ...q.incorrect_answers]),
+            correct: q.correct_answer
+          }));
+          
+          console.log(`Successfully fetched ${fallbackData.results.length} fallback questions`);
+          return shuffle(formattedQuestions);
+        }
+      } catch (fallbackError) {
+        console.error('Fallback also failed:', fallbackError);
+      }
     }
-  }
-  
-  console.log(`Total questions collected: ${allQuestions.length}`);
-  
-  // If we got enough questions, shuffle and return first 10
-  if (allQuestions.length >= 10) {
-    console.log(`Returning ${allQuestions.length} real questions`);
-    return shuffle(allQuestions).slice(0, 10);
+  } catch (e) {
+    console.error('Failed to fetch questions:', e);
   }
   
   // Fallback dummy data
-  console.log(`Not enough questions (${allQuestions.length}), using dummy data`);
+  console.log(`Using fallback dummy data`);
   return Array.from({ length: 10 }).map((_, i) => ({
     question: `Dummy Question ${i + 1}?`,
     options: shuffle(["A", "B", "C", "D"]),
