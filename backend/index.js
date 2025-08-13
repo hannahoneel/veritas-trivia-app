@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const fetch = require('node-fetch');
 
 const app = express();
 const server = http.createServer(app);
@@ -71,9 +72,17 @@ async function fetchQuestions({ topics, difficulty }) {
     const timestamp = Date.now(); // Add timestamp to prevent caching
     const url = `https://opentdb.com/api.php?amount=${questionsPerCategory}&type=multiple&category=${category}&difficulty=${diff}&t=${timestamp}`;
     
+    // Add a small delay to avoid rate limiting
+    if (categories.indexOf(category) > 0) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    
     try {
+      console.log(`Fetching questions for category ${category} with URL: ${url}`);
       const res = await fetch(url);
       const data = await res.json();
+      console.log(`API response for category ${category}:`, data);
+      
       if (data.results && data.results.length > 0) {
         // Format questions and shuffle the order of questions themselves
         const formattedQuestions = data.results.map(q => ({
@@ -83,18 +92,46 @@ async function fetchQuestions({ topics, difficulty }) {
         }));
         
         allQuestions.push(...formattedQuestions);
+        console.log(`Added ${data.results.length} questions from category ${category}`);
+      } else {
+        console.log(`No results for category ${category}, response:`, data);
+        // Try without difficulty if the difficulty-specific call failed
+        try {
+          const fallbackUrl = `https://opentdb.com/api.php?amount=${questionsPerCategory}&type=multiple&category=${category}&t=${Date.now()}`;
+          console.log(`Trying fallback URL: ${fallbackUrl}`);
+          const fallbackRes = await fetch(fallbackUrl);
+          const fallbackData = await fallbackRes.json();
+          console.log(`Fallback response for category ${category}:`, fallbackData);
+          
+          if (fallbackData.results && fallbackData.results.length > 0) {
+            const formattedQuestions = fallbackData.results.map(q => ({
+              question: q.question,
+              options: shuffle([q.correct_answer, ...q.incorrect_answers]),
+              correct: q.correct_answer
+            }));
+            
+            allQuestions.push(...formattedQuestions);
+            console.log(`Added ${fallbackData.results.length} fallback questions from category ${category}`);
+          }
+        } catch (fallbackError) {
+          console.error('Fallback also failed for category:', category, fallbackError);
+        }
       }
     } catch (e) {
       console.error('Failed to fetch questions for category:', category, e);
     }
   }
   
+  console.log(`Total questions collected: ${allQuestions.length}`);
+  
   // If we got enough questions, shuffle and return first 10
   if (allQuestions.length >= 10) {
+    console.log(`Returning ${allQuestions.length} real questions`);
     return shuffle(allQuestions).slice(0, 10);
   }
   
   // Fallback dummy data
+  console.log(`Not enough questions (${allQuestions.length}), using dummy data`);
   return Array.from({ length: 10 }).map((_, i) => ({
     question: `Dummy Question ${i + 1}?`,
     options: shuffle(["A", "B", "C", "D"]),
@@ -125,13 +162,17 @@ function sendQuestion() {
   // Clear any existing timer before creating a new one
   if (questionTimer) {
     clearTimeout(questionTimer);
-    console.log(`Cleared existing timer for question ${gameState.current + 1}`);
+    if (gameState) {
+      console.log(`Cleared existing timer for question ${gameState.current + 1}`);
+    }
   }
   
   // Start 20s timer - always give exactly 20 seconds
   questionTimer = setTimeout(() => {
-    console.log(`Timer finished for question ${gameState.current + 1}`);
-    finishQuestion(gameState.questionStartTime);
+    if (gameState) {
+      console.log(`Timer finished for question ${gameState.current + 1}`);
+      finishQuestion(gameState.questionStartTime);
+    }
   }, 20000);
 }
 
