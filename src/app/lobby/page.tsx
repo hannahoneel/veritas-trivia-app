@@ -25,6 +25,11 @@ export default function LobbyPage() {
   const [gameStarted, setGameStarted] = useState(false);
   const [difficulty, setDifficulty] = useState('medium');
   const difficulties = ['easy', 'medium', 'hard'];
+  
+  // Custom questions configuration
+  const [useCustomQuestions, setUseCustomQuestions] = useState(true);
+  const [customQuestionRatio, setCustomQuestionRatio] = useState(0.3);
+  
   // Map display names to API category names
   const topicOptions = [
     { label: "General Knowledge", value: "General Knowledge" },
@@ -53,7 +58,12 @@ export default function LobbyPage() {
     { label: "Cartoon & Animations", value: "Entertainment: Cartoon & Animations" }
   ];
   const [selectedTopic, setSelectedTopic] = useState<string>(topicOptions[0].value);
-  const [startedOptions, setStartedOptions] = useState<{ difficulty: number; topics: string[] } | null>(null);
+  const [startedOptions, setStartedOptions] = useState<{ 
+    difficulty: string; 
+    topics: string[];
+    useCustomQuestions?: boolean;
+    customQuestionRatio?: number;
+  } | null>(null);
   const [becameHost, setBecameHost] = useState(false);
   const topics = [
     "General Knowledge",
@@ -141,7 +151,12 @@ export default function LobbyPage() {
   };
 
   const handleStartGame = () => {
-    socket?.emit("start_game", { difficulty, topics: [selectedTopic] });
+    socket?.emit("start_game", { 
+      difficulty, 
+      topics: [selectedTopic],
+      useCustomQuestions,
+      customQuestionRatio
+    });
   };
 
   const handleLeaveLobby = () => {
@@ -165,6 +180,10 @@ export default function LobbyPage() {
           <div style={{ margin: "16px 0" }}>
             <div><strong>Difficulty:</strong> {startedOptions.difficulty}</div>
             <div><strong>Category:</strong> {startedOptions.topics[0]}</div>
+            <div><strong>Custom Questions:</strong> {startedOptions.useCustomQuestions ? 'Yes' : 'No'}</div>
+            {startedOptions.useCustomQuestions && (
+              <div><strong>Custom Ratio:</strong> {Math.round((startedOptions.customQuestionRatio || 0.3) * 100)}%</div>
+            )}
           </div>
         )}
         <p style={{ color: "#58100f", fontWeight: 600 }}>Get ready for the first question...</p>
@@ -265,6 +284,47 @@ export default function LobbyPage() {
                     ))}
                   </select>
                 </label>
+              </div>
+              
+              {/* Custom Questions Configuration */}
+              <div style={{ 
+                background: "#f0f8ff", 
+                padding: 12, 
+                borderRadius: 6, 
+                marginBottom: 16, 
+                border: "1px solid #b3d9ff",
+                color: "#272938"
+              }}>
+                <h4 style={{ color: "#58100f", fontWeight: 700, marginBottom: 8, fontSize: 14 }}>Custom Questions</h4>
+                
+                <div style={{ marginBottom: 8 }}>
+                  <label style={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={useCustomQuestions}
+                      onChange={e => setUseCustomQuestions(e.target.checked)}
+                      style={{ marginRight: 8 }}
+                    />
+                    <span style={{ fontWeight: 600, color: '#272938' }}>Use custom questions</span>
+                  </label>
+                </div>
+                
+                {useCustomQuestions && (
+                  <div style={{ marginBottom: 8 }}>
+                    <label>
+                      <span style={{ fontWeight: 600, color: '#272938', fontSize: 12 }}>Custom question ratio: {Math.round(customQuestionRatio * 100)}%</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.1"
+                        value={customQuestionRatio}
+                        onChange={e => setCustomQuestionRatio(parseFloat(e.target.value))}
+                        style={{ width: "100%", marginTop: 4 }}
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
               <button 
                 onClick={handleStartGame} 

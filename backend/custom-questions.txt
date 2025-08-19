@@ -1,0 +1,45 @@
+# Custom Trivia Questions
+# Format: Question|Option A|Option B|Option C|Option D|Correct Answer
+# Each question should be on its own line
+# Lines starting with # are comments and will be ignored
+
+What is the capital of France?|London|Paris|Berlin|Madrid|Paris
+Which planet is known as the Red Planet?|Venus|Mars|Jupiter|Saturn|Mars
+Who wrote "Romeo and Juliet"?|Charles Dickens|William Shakespeare|Jane Austen|Mark Twain|William Shakespeare
+What is the largest ocean on Earth?|Atlantic Ocean|Indian Ocean|Arctic Ocean|Pacific Ocean|Pacific Ocean
+How many sides does a hexagon have?|5|6|7|8|6
+What is the chemical symbol for gold?|Ag|Au|Fe|Cu|Au
+Which year did World War II end?|1943|1944|1945|1946|1945
+What is the main ingredient in guacamole?|Tomato|Avocado|Onion|Lime|Avocado
+Which country is home to the kangaroo?|New Zealand|Australia|South Africa|India|Australia
+What is the largest mammal in the world?|African Elephant|Blue Whale|Giraffe|Hippopotamus|Blue Whale
+Which Renaissance artist painted the ceiling of the Sistine Chapel?|Leonardo da Vinci|Michelangelo|Raphael|Donatello|Michelangelo
+What is the smallest bone in the human body?|Stapes|Malleus|Incus|Radius|Stapes
+In Greek mythology, who is the king of the gods?|Poseidon|Hades|Apollo|Zeus|Zeus
+Which element has the atomic number 1?|Helium|Hydrogen|Lithium|Carbon|Hydrogen
+What literary prize is awarded annually for outstanding works in literature?|Pulitzer Prize|Nobel Prize in Literature|Hugo Award|Booker Prize|Nobel Prize in Literature
+Which U.S. president appears on the $5 bill?|George Washington|Thomas Jefferson|Abraham Lincoln|Alexander Hamilton|Abraham Lincoln
+What is the longest river in South America?|Orinoco River|Paraná River|Amazon River|Magdalena River|Amazon River
+Which composer wrote "The Four Seasons"?|Johann Sebastian Bach|Wolfgang Amadeus Mozart|Antonio Vivaldi|Ludwig van Beethoven|Antonio Vivaldi
+What is the hardest natural substance on Earth?|Quartz|Granite|Diamond|Sapphire|Diamond
+Which amendment to the U.S. Constitution granted women the right to vote?|17th Amendment|18th Amendment|19th Amendment|20th Amendment|19th Amendment
+In what year did the Berlin Wall fall?|1987|1988|1989|1990|1989
+Which gas makes up approximately 78% of Earth's atmosphere?|Oxygen|Carbon Dioxide|Nitrogen|Argon|Nitrogen
+Who developed the theory of evolution by natural selection?|Gregor Mendel|Charles Darwin|Louis Pasteur|Marie Curie|Charles Darwin
+What is the capital of Australia?|Sydney|Melbourne|Canberra|Perth|Canberra
+Which planet in our solar system has the most moons?|Jupiter|Saturn|Uranus|Neptune|Saturn
+What is the term for a word that is spelled the same forwards and backwards?|Anagram|Palindrome|Synonym|Homophone|Palindrome
+Which author wrote "To Kill a Mockingbird"?|Harper Lee|Toni Morrison|Maya Angelou|Flannery O'Connor|Harper Lee
+What is the largest desert in the world?|Sahara Desert|Gobi Desert|Antarctica|Arabian Desert|Antarctica
+Which vitamin is produced when skin is exposed to sunlight?|Vitamin A|Vitamin C|Vitamin D|Vitamin K|Vitamin D
+In which city would you find the headquarters of the United Nations?|Geneva|Washington D.C.|New York City|Vienna|New York City
+What is the study of earthquakes called?|Meteorology|Geology|Seismology|Volcanology|Seismology
+Which Shakespeare play features the characters Rosencrantz and Guildenstern?|Macbeth|Hamlet|Othello|King Lear|Hamlet
+What is the currency of Japan?|Won|Yuan|Yen|Rupee|Yen
+Which organ in the human body produces insulin?|Liver|Kidney|Pancreas|Spleen|Pancreas
+What is the smallest country in the world by area?|Monaco|San Marino|Vatican City|Liechtenstein|Vatican City
+Which war was fought between the North and South in the United States from 1861-1865?|Revolutionary War|War of 1812|Civil War|Spanish-American War|Civil War
+What is the most abundant element in the universe?|Helium|Oxygen|Carbon|Hydrogen|Hydrogen
+Which painter is famous for cutting off his own ear?|Pablo Picasso|Claude Monet|Vincent van Gogh|Paul Cézanne|Vincent van Gogh
+What is the process by which plants make their own food using sunlight?|Respiration|Photosynthesis|Fermentation|Osmosis|Photosynthesis
+Which ocean trench is the deepest point on Earth?|Puerto Rico Trench|Java Trench|Mariana Trench|Peru-Chile Trench|Mariana Trench
