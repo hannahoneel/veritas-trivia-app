@@ -43,3 +43,5 @@ What is the most abundant element in the universe?|Helium|Oxygen|Carbon|Hydrogen
 Which painter is famous for cutting off his own ear?|Pablo Picasso|Claude Monet|Vincent van Gogh|Paul Cézanne|Vincent van Gogh
 What is the process by which plants make their own food using sunlight?|Respiration|Photosynthesis|Fermentation|Osmosis|Photosynthesis
 Which ocean trench is the deepest point on Earth?|Puerto Rico Trench|Java Trench|Mariana Trench|Peru-Chile Trench|Mariana Trench
+
+In what year was Veritas founded?|1992|1994|1995|1997|1992
