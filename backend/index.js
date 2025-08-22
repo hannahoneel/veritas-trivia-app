@@ -66,8 +66,19 @@ let customQuestionsLoaded = false;
 function loadCustomQuestions() {
   try {
     const questionsPath = path.join(__dirname, 'custom-questions.txt');
+    console.log('Attempting to load custom questions from:', questionsPath);
+    console.log('Current directory:', __dirname);
+    console.log('File exists:', fs.existsSync(questionsPath));
+    
     if (!fs.existsSync(questionsPath)) {
       console.log('Custom questions file not found, using API questions only');
+      console.log('Available files in directory:');
+      try {
+        const files = fs.readdirSync(__dirname);
+        files.forEach(file => console.log(`- ${file}`));
+      } catch (err) {
+        console.log('Could not list directory contents:', err.message);
+      }
       return [];
     }
     
@@ -80,7 +91,8 @@ function loadCustomQuestions() {
         return {
           question: parts[0].trim(),
           options: shuffle([parts[1].trim(), parts[2].trim(), parts[3].trim(), parts[4].trim()]),
-          correct: parts[5].trim()
+          correct: parts[5].trim(),
+          source: 'custom'
         };
       }
       return null;
@@ -97,6 +109,32 @@ function loadCustomQuestions() {
 // Load custom questions on startup
 customQuestions = loadCustomQuestions();
 customQuestionsLoaded = true;
+
+// Fallback: If no custom questions loaded, create some basic ones
+if (customQuestions.length === 0) {
+  console.log('No custom questions loaded, creating fallback questions');
+  customQuestions = [
+    {
+      question: "What is the capital of France?",
+      options: ["London", "Paris", "Berlin", "Madrid"],
+      correct: "Paris",
+      source: "fallback"
+    },
+    {
+      question: "Which planet is known as the Red Planet?",
+      options: ["Venus", "Mars", "Jupiter", "Saturn"],
+      correct: "Mars",
+      source: "fallback"
+    },
+    {
+      question: "What is 2 + 2?",
+      options: ["3", "4", "5", "6"],
+      correct: "4",
+      source: "fallback"
+    }
+  ];
+  console.log(`Created ${customQuestions.length} fallback questions`);
+}
 
 async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, customQuestionRatio = 0.3 }) {
   // Map topic to Open Trivia DB category
@@ -135,8 +173,11 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
   const diff = difficulty || 'medium';
   
   console.log(`Fetching questions for category ${category} (${topic}) with difficulty ${diff}`);
+  console.log(`fetchQuestions options => useCustomQuestions: ${useCustomQuestions}, customQuestionRatio: ${customQuestionRatio}`);
   
   let allQuestions = [];
+  let customAdded = 0;
+  let apiAdded = 0;
   
   // Add custom questions if enabled and available
   if (useCustomQuestions && customQuestions.length > 0) {
@@ -144,6 +185,7 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
     const customCount = Math.min(Math.floor(10 * customQuestionRatio), customQuestionsToUse.length);
     allQuestions.push(...customQuestionsToUse.slice(0, customCount));
     console.log(`Added ${customCount} custom questions`);
+    customAdded += customCount;
   }
   
   // Calculate how many API questions we need
@@ -164,11 +206,13 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
         const formattedQuestions = data.results.map(q => ({
           question: q.question,
           options: shuffle([q.correct_answer, ...q.incorrect_answers]),
-          correct: q.correct_answer
+          correct: q.correct_answer,
+          source: 'api'
         }));
         
         allQuestions.push(...formattedQuestions);
         console.log(`Successfully fetched ${data.results.length} API questions`);
+        apiAdded += formattedQuestions.length;
       } else {
         console.log(`No API results, response:`, data);
         
@@ -197,11 +241,13 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
             const formattedQuestions = fallbackData.results.map(q => ({
               question: q.question,
               options: shuffle([q.correct_answer, ...q.incorrect_answers]),
-              correct: q.correct_answer
+              correct: q.correct_answer,
+              source: 'api'
             }));
             
             allQuestions.push(...formattedQuestions);
             console.log(`Successfully fetched ${fallbackData.results.length} fallback questions`);
+            apiAdded += formattedQuestions.length;
           }
         } catch (fallbackError) {
           console.error('Fallback also failed:', fallbackError);
@@ -219,19 +265,21 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
       const additionalCustom = shuffle([...customQuestions]).slice(0, remaining);
       allQuestions.push(...additionalCustom);
       console.log(`Added ${additionalCustom.length} additional custom questions`);
+      customAdded += additionalCustom.length;
     } else {
       // Fallback dummy data
       console.log(`Using fallback dummy data for ${remaining} questions`);
       const fallbackQuestions = Array.from({ length: remaining }).map((_, i) => ({
         question: `Dummy Question ${i + 1}?`,
         options: shuffle(["A", "B", "C", "D"]),
-        correct: "A"
+        correct: "A",
+        source: 'dummy'
       }));
       allQuestions.push(...fallbackQuestions);
     }
   }
   
-  console.log(`Total questions prepared: ${allQuestions.length}`);
+  console.log(`Total questions prepared: ${allQuestions.length} (custom=${customAdded}, api=${apiAdded})`);
   return shuffle(allQuestions);
 }
 
@@ -246,7 +294,7 @@ function sendQuestion() {
   gameState.questionStartTime = Date.now(); // Store the start time for this question
   gameState.finishingQuestion = false; // Reset the finishing flag
   
-  console.log(`Sending question ${gameState.current + 1} of ${gameState.questions.length}`);
+  console.log(`Sending question ${gameState.current + 1} of ${gameState.questions.length} (source=${q.source || 'unknown'})`);
   
   io.emit('question', {
     number: gameState.current + 1,
@@ -313,6 +361,8 @@ io.on('connection', (socket) => {
     }
     // Store and broadcast game options
     gameOptions = options;
+    // Debug logging for development (can be removed for production)
+    console.log(`Game started with ${customQuestions.length} custom questions available`);
     // Fetch questions and start game state
     const questions = await fetchQuestions(options);
     gameState = {
