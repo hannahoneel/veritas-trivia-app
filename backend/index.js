@@ -2,8 +2,6 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
-const fs = require('fs');
-const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
@@ -21,21 +19,13 @@ app.get('/', (req, res) => {
   res.send('Trivia backend is running!');
 });
 
-// Endpoint to reload custom questions
+// Endpoint to reload custom questions (now handled via frontend)
 app.post('/reload-custom-questions', (req, res) => {
-  try {
-    customQuestions = loadCustomQuestions();
-    res.json({ 
-      success: true, 
-      message: `Reloaded ${customQuestions.length} custom questions`,
-      customQuestionCount: customQuestions.length
-    });
-  } catch (error) {
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
-    });
-  }
+  res.json({ 
+    success: true, 
+    message: 'Custom questions are now managed via frontend',
+    customQuestionCount: customQuestions.length
+  });
 });
 
 // Endpoint to get custom questions info
@@ -51,6 +41,36 @@ app.get('/custom-questions-info', (req, res) => {
   });
 });
 
+// Endpoint to receive custom questions from frontend
+app.post('/set-custom-questions', (req, res) => {
+  try {
+    const { questions } = req.body;
+    if (Array.isArray(questions)) {
+      // Add source property to each question
+      const questionsWithSource = questions.map(q => ({
+        ...q,
+        source: 'frontend'
+      }));
+      
+      customQuestions.length = 0; // Clear existing questions
+      customQuestions.push(...questionsWithSource);
+      customQuestionsLoaded = true;
+      
+      console.log(`Received ${customQuestions.length} custom questions from frontend`);
+      
+      res.json({ 
+        success: true, 
+        message: `Loaded ${customQuestions.length} custom questions from frontend`,
+        customQuestionCount: customQuestions.length
+      });
+    } else {
+      res.status(400).json({ success: false, error: 'Questions must be an array' });
+    }
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // In-memory lobby state
 let players = [];
 let host = null;
@@ -61,80 +81,6 @@ let questionTimer = null;
 // Custom questions cache
 let customQuestions = [];
 let customQuestionsLoaded = false;
-
-// Load custom questions from file
-function loadCustomQuestions() {
-  try {
-    const questionsPath = path.join(__dirname, 'custom-questions.txt');
-    console.log('Attempting to load custom questions from:', questionsPath);
-    console.log('Current directory:', __dirname);
-    console.log('File exists:', fs.existsSync(questionsPath));
-    
-    if (!fs.existsSync(questionsPath)) {
-      console.log('Custom questions file not found, using API questions only');
-      console.log('Available files in directory:');
-      try {
-        const files = fs.readdirSync(__dirname);
-        files.forEach(file => console.log(`- ${file}`));
-      } catch (err) {
-        console.log('Could not list directory contents:', err.message);
-      }
-      return [];
-    }
-    
-    const fileContent = fs.readFileSync(questionsPath, 'utf8');
-    const lines = fileContent.split('\n').filter(line => line.trim() && !line.startsWith('#'));
-    
-    const questions = lines.map(line => {
-      const parts = line.split('|');
-      if (parts.length === 6) {
-        return {
-          question: parts[0].trim(),
-          options: shuffle([parts[1].trim(), parts[2].trim(), parts[3].trim(), parts[4].trim()]),
-          correct: parts[5].trim(),
-          source: 'custom'
-        };
-      }
-      return null;
-    }).filter(q => q !== null);
-    
-    console.log(`Loaded ${questions.length} custom questions`);
-    return questions;
-  } catch (error) {
-    console.error('Error loading custom questions:', error);
-    return [];
-  }
-}
-
-// Load custom questions on startup
-customQuestions = loadCustomQuestions();
-customQuestionsLoaded = true;
-
-// Fallback: If no custom questions loaded, create some basic ones
-if (customQuestions.length === 0) {
-  console.log('No custom questions loaded, creating fallback questions');
-  customQuestions = [
-    {
-      question: "What is the capital of France?",
-      options: ["London", "Paris", "Berlin", "Madrid"],
-      correct: "Paris",
-      source: "fallback"
-    },
-    {
-      question: "Which planet is known as the Red Planet?",
-      options: ["Venus", "Mars", "Jupiter", "Saturn"],
-      correct: "Mars",
-      source: "fallback"
-    },
-    {
-      question: "What is 2 + 2?",
-      options: ["3", "4", "5", "6"],
-      correct: "4",
-      source: "fallback"
-    }
-  ];
-  console.log(`Created ${customQuestions.length} fallback questions`);
-}
 
 async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, customQuestionRatio = 0.3 }) {
   // Map topic to Open Trivia DB category
