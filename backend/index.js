@@ -142,8 +142,16 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
   if (useCustomQuestions && customQuestions.length > 0) {
     const customQuestionsToUse = shuffle([...customQuestions]);
     const customCount = Math.min(Math.floor(10 * customQuestionRatio), customQuestionsToUse.length);
-    allQuestions.push(...customQuestionsToUse.slice(0, customCount));
-    console.log(`Added ${customCount} custom questions`);
+    const customQuestionsWithSource = customQuestionsToUse.slice(0, customCount).map(q => ({
+      ...q,
+      source: 'custom-file'
+    }));
+    allQuestions.push(...customQuestionsWithSource);
+    console.log(`Added ${customCount} custom questions from file`);
+    console.log(`Custom questions sample:`, customQuestionsWithSource.slice(0, 2).map(q => ({ 
+      question: q.question.substring(0, 50) + '...', 
+      source: q.source 
+    })));
   }
   
   // Calculate how many API questions we need
@@ -164,11 +172,16 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
         const formattedQuestions = data.results.map(q => ({
           question: q.question,
           options: shuffle([q.correct_answer, ...q.incorrect_answers]),
-          correct: q.correct_answer
+          correct: q.correct_answer,
+          source: 'api'
         }));
         
         allQuestions.push(...formattedQuestions);
-        console.log(`Successfully fetched ${data.results.length} API questions`);
+        console.log(`Successfully fetched ${data.results.length} API questions from Open Trivia DB`);
+        console.log(`API questions sample:`, formattedQuestions.slice(0, 2).map(q => ({ 
+          question: q.question.substring(0, 50) + '...', 
+          source: q.source 
+        })));
       } else {
         console.log(`No API results, response:`, data);
         
@@ -197,11 +210,16 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
             const formattedQuestions = fallbackData.results.map(q => ({
               question: q.question,
               options: shuffle([q.correct_answer, ...q.incorrect_answers]),
-              correct: q.correct_answer
+              correct: q.correct_answer,
+              source: 'api-fallback'
             }));
             
             allQuestions.push(...formattedQuestions);
-            console.log(`Successfully fetched ${fallbackData.results.length} fallback questions`);
+            console.log(`Successfully fetched ${fallbackData.results.length} fallback API questions (no difficulty filter)`);
+            console.log(`Fallback API questions sample:`, formattedQuestions.slice(0, 2).map(q => ({ 
+              question: q.question.substring(0, 50) + '...', 
+              source: q.source 
+            })));
           }
         } catch (fallbackError) {
           console.error('Fallback also failed:', fallbackError);
@@ -216,9 +234,16 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
   if (allQuestions.length < 10) {
     const remaining = 10 - allQuestions.length;
     if (customQuestions.length > 0) {
-      const additionalCustom = shuffle([...customQuestions]).slice(0, remaining);
+      const additionalCustom = shuffle([...customQuestions]).slice(0, remaining).map(q => ({
+        ...q,
+        source: 'custom-file-additional'
+      }));
       allQuestions.push(...additionalCustom);
-      console.log(`Added ${additionalCustom.length} additional custom questions`);
+      console.log(`Added ${additionalCustom.length} additional custom questions to fill remaining slots`);
+      console.log(`Additional custom questions sample:`, additionalCustom.slice(0, 2).map(q => ({ 
+        question: q.question.substring(0, 50) + '...', 
+        source: q.source 
+      })));
     } else {
       // Fallback dummy data
       console.log(`Using fallback dummy data for ${remaining} questions (API failed and no custom questions available)`);
