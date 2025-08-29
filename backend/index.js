@@ -130,7 +130,8 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
     const customQuestionsToUse = shuffle([...customQuestions]);
     const customCount = Math.min(Math.floor(10 * customQuestionRatio), customQuestionsToUse.length);
     allQuestions.push(...customQuestionsToUse.slice(0, customCount));
-    console.log(`Added ${customCount} custom questions`);
+    console.log(`Added ${customCount} custom questions from frontend`);
+    console.log(`Custom questions sample:`, customQuestionsToUse.slice(0, 2).map(q => ({ question: q.question, source: q.source })));
     customAdded += customCount;
   }
   
@@ -157,7 +158,8 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
         }));
         
         allQuestions.push(...formattedQuestions);
-        console.log(`Successfully fetched ${data.results.length} API questions`);
+        console.log(`Successfully fetched ${data.results.length} API questions from Open Trivia DB`);
+        console.log(`API questions sample:`, formattedQuestions.slice(0, 2).map(q => ({ question: q.question, source: q.source })));
         apiAdded += formattedQuestions.length;
       } else {
         console.log(`No API results, response:`, data);
@@ -192,7 +194,8 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
             }));
             
             allQuestions.push(...formattedQuestions);
-            console.log(`Successfully fetched ${fallbackData.results.length} fallback questions`);
+            console.log(`Successfully fetched ${fallbackData.results.length} fallback API questions (no difficulty filter)`);
+            console.log(`Fallback API questions sample:`, formattedQuestions.slice(0, 2).map(q => ({ question: q.question, source: q.source })));
             apiAdded += formattedQuestions.length;
           }
         } catch (fallbackError) {
@@ -210,11 +213,12 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
     if (customQuestions.length > 0) {
       const additionalCustom = shuffle([...customQuestions]).slice(0, remaining);
       allQuestions.push(...additionalCustom);
-      console.log(`Added ${additionalCustom.length} additional custom questions`);
+      console.log(`Added ${additionalCustom.length} additional custom questions to fill remaining slots`);
+      console.log(`Additional custom questions sample:`, additionalCustom.slice(0, 2).map(q => ({ question: q.question, source: q.source })));
       customAdded += additionalCustom.length;
     } else {
       // Fallback dummy data
-      console.log(`Using fallback dummy data for ${remaining} questions`);
+      console.log(`Using fallback dummy data for ${remaining} questions (API failed and no custom questions available)`);
       const fallbackQuestions = Array.from({ length: remaining }).map((_, i) => ({
         question: `Dummy Question ${i + 1}?`,
         options: shuffle(["A", "B", "C", "D"]),
@@ -222,10 +226,16 @@ async function fetchQuestions({ topics, difficulty, useCustomQuestions = true, c
         source: 'dummy'
       }));
       allQuestions.push(...fallbackQuestions);
+      console.log(`Dummy questions created:`, fallbackQuestions.map(q => ({ question: q.question, source: q.source })));
     }
   }
   
   console.log(`Total questions prepared: ${allQuestions.length} (custom=${customAdded}, api=${apiAdded})`);
+  console.log(`Final question breakdown:`, allQuestions.map((q, i) => ({ 
+    number: i + 1, 
+    question: q.question.substring(0, 50) + (q.question.length > 50 ? '...' : ''), 
+    source: q.source 
+  })));
   return shuffle(allQuestions);
 }
 
@@ -241,6 +251,8 @@ function sendQuestion() {
   gameState.finishingQuestion = false; // Reset the finishing flag
   
   console.log(`Sending question ${gameState.current + 1} of ${gameState.questions.length} (source=${q.source || 'unknown'})`);
+  console.log(`Question text: "${q.question}"`);
+  console.log(`Question source details: ${q.source === 'frontend' ? 'Custom question from frontend' : q.source === 'api' ? 'API question from Open Trivia DB' : q.source === 'dummy' ? 'Fallback dummy question' : 'Unknown source'}`);
   
   io.emit('question', {
     number: gameState.current + 1,
