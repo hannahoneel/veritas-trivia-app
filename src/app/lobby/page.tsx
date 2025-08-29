@@ -3,7 +3,6 @@ import React, { useEffect, useState, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import { useRouter } from "next/navigation";
 import { getSocket } from "../../socket";
-import { customQuestions } from "../../customQuestions";
 
 export default function LobbyPage() {
   const [socket] = useState(() => getSocket());
@@ -110,30 +109,6 @@ export default function LobbyPage() {
     
     // Call reset on mount
     resetLobbyState();
-    
-    // Send custom questions to backend
-    const sendCustomQuestions = async () => {
-      try {
-        const response = await fetch('/api/set-custom-questions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ questions: customQuestions })
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          console.log('Custom questions sent to backend:', result.message);
-        } else {
-          console.error('Failed to send custom questions to backend');
-        }
-      } catch (error) {
-        console.error('Error sending custom questions:', error);
-      }
-    };
-    
-    sendCustomQuestions();
     
     socket.on("lobby_update", (data) => {
       setPlayers(data.players);
