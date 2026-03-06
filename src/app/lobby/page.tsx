@@ -29,6 +29,9 @@ export default function LobbyPage() {
   // Custom questions configuration
   const [useCustomQuestions, setUseCustomQuestions] = useState(true);
   const [customQuestionRatio, setCustomQuestionRatio] = useState(0.3);
+
+  // Scoring configuration
+  const [speedBonus, setSpeedBonus] = useState(true);
   
   // Map display names to API category names
   const topicOptions = [
@@ -58,11 +61,12 @@ export default function LobbyPage() {
     { label: "Cartoon & Animations", value: "Entertainment: Cartoon & Animations" }
   ];
   const [selectedTopic, setSelectedTopic] = useState<string>(topicOptions[0].value);
-  const [startedOptions, setStartedOptions] = useState<{ 
-    difficulty: string; 
+  const [startedOptions, setStartedOptions] = useState<{
+    difficulty: string;
     topics: string[];
     useCustomQuestions?: boolean;
     customQuestionRatio?: number;
+    speedBonus?: boolean;
   } | null>(null);
   const [becameHost, setBecameHost] = useState(false);
   const topics = [
@@ -151,11 +155,12 @@ export default function LobbyPage() {
   };
 
   const handleStartGame = () => {
-    socket?.emit("start_game", { 
-      difficulty, 
+    socket?.emit("start_game", {
+      difficulty,
       topics: [selectedTopic],
       useCustomQuestions,
-      customQuestionRatio
+      customQuestionRatio,
+      speedBonus
     });
   };
 
@@ -184,6 +189,7 @@ export default function LobbyPage() {
             {startedOptions.useCustomQuestions && (
               <div><strong>Custom Ratio:</strong> {Math.round((startedOptions.customQuestionRatio || 0.3) * 100)}%</div>
             )}
+            <div><strong>Speed Bonus:</strong> {startedOptions.speedBonus !== false ? 'On' : 'Off'}</div>
           </div>
         )}
         <p style={{ color: "#58100f", fontWeight: 600 }}>Get ready for the first question...</p>
@@ -223,9 +229,15 @@ export default function LobbyPage() {
             <h3 style={{ color: "#58100f", fontWeight: 700, marginBottom: 12, fontSize: 16 }}>Scoring System</h3>
             <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.5 }}>
               <li><strong>10 points</strong> for each correct answer</li>
-              <li><strong>5 bonus points</strong> for being the first to answer correctly</li>
-              <li><strong>3 bonus points</strong> for being the second to answer correctly</li>
-              <li><strong>1 bonus point</strong> for being the third to answer correctly</li>
+              {speedBonus ? (
+                <>
+                  <li><strong>5 bonus points</strong> for being the first to answer correctly</li>
+                  <li><strong>3 bonus points</strong> for being the second to answer correctly</li>
+                  <li><strong>1 bonus point</strong> for being the third to answer correctly</li>
+                </>
+              ) : (
+                <li>Everyone who answers correctly gets <strong>equal points</strong> — no speed bonus</li>
+              )}
             </ul>
           </div>
           <div style={{ marginBottom: 16 }}>
@@ -326,16 +338,37 @@ export default function LobbyPage() {
                   </div>
                 )}
               </div>
-              <button 
-                onClick={handleStartGame} 
-                style={{ 
-                  width: "100%", 
-                  padding: 10, 
-                  background: "#58100f", 
-                  color: "#fff", 
-                  border: "none", 
-                  borderRadius: 4, 
-                  marginBottom: 8, 
+              {/* Scoring Configuration */}
+              <div style={{
+                background: "#fff8f0",
+                padding: 12,
+                borderRadius: 6,
+                marginBottom: 16,
+                border: "1px solid #ffd9b3",
+                color: "#272938"
+              }}>
+                <h4 style={{ color: "#58100f", fontWeight: 700, marginBottom: 8, fontSize: 14 }}>Scoring</h4>
+                <label style={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={speedBonus}
+                    onChange={e => setSpeedBonus(e.target.checked)}
+                    style={{ marginRight: 8 }}
+                  />
+                  <span style={{ fontWeight: 600, color: '#272938' }}>Speed bonus (reward fastest correct answers)</span>
+                </label>
+              </div>
+
+              <button
+                onClick={handleStartGame}
+                style={{
+                  width: "100%",
+                  padding: 10,
+                  background: "#58100f",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: 4,
+                  marginBottom: 8,
                   fontWeight: 700,
                   cursor: "pointer"
                 }}

@@ -528,13 +528,16 @@ function finishQuestion(startTime) {
     .map(([username, ans]) => ({ username, time: ans.time }));
   // Sort by time ascending (fastest first)
   correctAnswers.sort((a, b) => a.time - b.time);
-  // Assign bonus points
+  // Assign bonus points (only if speedBonus option is enabled)
+  const speedBonusEnabled = gameState.options && gameState.options.speedBonus !== false;
   const bonusMap = [5, 3, 1];
   const bonusByUsername = {};
-  correctAnswers.forEach((entry, idx) => {
-    if (idx < 3) bonusByUsername[entry.username] = bonusMap[idx];
-    else bonusByUsername[entry.username] = 0;
-  });
+  if (speedBonusEnabled) {
+    correctAnswers.forEach((entry, idx) => {
+      if (idx < 3) bonusByUsername[entry.username] = bonusMap[idx];
+      else bonusByUsername[entry.username] = 0;
+    });
+  }
   Object.entries(gameState.scores).forEach(([username]) => {
     const ans = gameState.answers[username];
     let correct = false;
