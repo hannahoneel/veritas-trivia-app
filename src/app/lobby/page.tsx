@@ -135,7 +135,10 @@ export default function LobbyPage() {
       const currentUsername = usernameRef.current;
       const currentHost = hostRef.current;
       console.log("Lobby - Current values from refs:", currentUsername, currentHost);
-      router.push(`/game?username=${encodeURIComponent(currentUsername)}&host=${encodeURIComponent(currentHost || '')}`);
+      // Show the "Game is starting!" screen for 3 seconds before navigating
+      setTimeout(() => {
+        router.push(`/game?username=${encodeURIComponent(currentUsername)}&host=${encodeURIComponent(currentHost || '')}`);
+      }, 3000);
     });
     socket.on("connect", () => setError(""));
     return () => {
