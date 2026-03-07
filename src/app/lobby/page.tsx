@@ -227,18 +227,29 @@ export default function LobbyPage() {
             color: "#272938"
           }}>
             <h3 style={{ color: "#58100f", fontWeight: 700, marginBottom: 12, fontSize: 16 }}>Scoring System</h3>
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.5 }}>
-              <li><strong>10 points</strong> for each correct answer</li>
-              {speedBonus ? (
-                <>
-                  <li><strong>5 bonus points</strong> for being the first to answer correctly</li>
-                  <li><strong>3 bonus points</strong> for being the second to answer correctly</li>
-                  <li><strong>1 bonus point</strong> for being the third to answer correctly</li>
-                </>
-              ) : (
-                <li>Everyone who answers correctly gets <strong>equal points</strong> — no speed bonus</li>
-              )}
-            </ul>
+            {host === username ? (
+              <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.5 }}>
+                <li><strong>10 points</strong> for each correct answer</li>
+                {speedBonus ? (
+                  <>
+                    <li><strong>5 bonus points</strong> for being the first to answer correctly</li>
+                    <li><strong>3 bonus points</strong> for being the second to answer correctly</li>
+                    <li><strong>1 bonus point</strong> for being the third to answer correctly</li>
+                  </>
+                ) : (
+                  <li>Everyone who answers correctly gets <strong>equal points</strong> — no speed bonus</li>
+                )}
+              </ul>
+            ) : (
+              <div style={{ lineHeight: 1.6 }}>
+                <p style={{ margin: "0 0 8px 0" }}><strong>10 points</strong> for each correct answer.</p>
+                <p style={{ margin: "0 0 4px 0", fontSize: 13, color: "#555" }}>If the host enables <strong>speed bonus</strong>, additional points are awarded to the fastest correct answers:</p>
+                <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: "#555" }}>
+                  <li>+5 for 1st, +3 for 2nd, +1 for 3rd</li>
+                </ul>
+                <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#555" }}>If speed bonus is off, everyone gets a flat <strong>10 points</strong> per correct answer.</p>
+              </div>
+            )}
           </div>
           <div style={{ marginBottom: 16 }}>
             <strong style={{ color: '#272938' }}>Players in Lobby:</strong>
