@@ -135,6 +135,9 @@ function GamePage() {
   const handleStopGame = () => {
     socket?.emit("stop_game");
   };
+  const handleSkipTimer = () => {
+    socket?.emit("skip_timer");
+  };
   const handleExitGame = () => {
     socket?.emit("exit_game");
     router.push("/lobby");
@@ -257,7 +260,7 @@ function GamePage() {
           </ol>
         </div>
       )}
-      <div style={{ marginTop: 24, display: "flex", gap: 12 }}>
+      <div style={{ marginTop: 24, display: "flex", justifyContent: "space-between", gap: 12 }}>
         {(username === host || username === currentHost) ? (
           <button onClick={handleStopGame} style={{ background: "#f7f7f7", color: "#58100f", border: "1px solid #ccc", borderRadius: 4, padding: "10px 20px", fontWeight: 500, boxShadow: "none" }}>
             Stop Game
@@ -265,6 +268,11 @@ function GamePage() {
         ) : (
           <button onClick={handleExitGame} style={{ background: "#eee", color: "#272938", border: "none", borderRadius: 4, padding: "10px 20px", fontWeight: 700 }}>
             Exit Game
+          </button>
+        )}
+        {(username === host || username === currentHost) && question && !result && !gameOver && (
+          <button onClick={handleSkipTimer} style={{ background: "#f7f7f7", color: "#58100f", border: "1px solid #ccc", borderRadius: 4, padding: "10px 20px", fontWeight: 500, boxShadow: "none" }}>
+            Skip
           </button>
         )}
       </div>

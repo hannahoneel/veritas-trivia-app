@@ -494,6 +494,21 @@ io.on('connection', (socket) => {
     });
   });
 
+  // Host skips the question timer
+  socket.on('skip_timer', () => {
+    const username = socket.data.username;
+    if (username !== host) return;
+    if (!gameState || !gameState.started) return;
+    if (gameState.finishingQuestion) return;
+    // Clear the existing timer and finish immediately
+    if (questionTimer) {
+      clearTimeout(questionTimer);
+      questionTimer = null;
+    }
+    console.log(`Host ${username} skipped timer for question ${gameState.current + 1}`);
+    finishQuestion(gameState.questionStartTime);
+  });
+
   // Check if player is in current game
   socket.on('check_game_status', ({ username }) => {
     if (!username) return;
